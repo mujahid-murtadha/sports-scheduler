@@ -520,7 +520,7 @@ function reports() {
     return { t, asked, got: S.assignments.filter((a) => a.team_id === t.id).length };
   }).filter((x) => x.asked).sort((a, b) => a.got / a.asked - b.got / b.asked);
   const presentTypes = [...new Set(teamRatios.map((x) => X.teamType.get(x.t.id)))];
-  const teamBars = teamRatios.map(({ t, asked, got }) => `<div class="cap-row" style="grid-template-columns:minmax(150px,210px) minmax(0,1fr) 54px;padding:5px 0;border:0">
+  const teamBars = teamRatios.map(({ t, asked, got }) => `<div class="cap-row team-row">
       <span class="small">${nm(t.name)}</span>
       <div class="cap-track" style="height:10px" data-tip="${esc(t.name)}: ${got}/${asked}"><div class="fill" style="--c:${teamColor(t.id)};width:${(got / asked) * 100}%"></div></div>
       <span class="small num" style="text-align:end">${got}/${asked}</span></div>`).join("");

@@ -219,7 +219,8 @@ input[type="search"] { padding-inline-start: 36px; }
 .switch input:focus-visible + .track { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 /* أزرار التبديل (مثل: يومي / أسبوعي) */
-.seg { display: inline-flex; padding: 3px; border-radius: var(--r); background: var(--surface-3); gap: 2px; }
+.seg { display: inline-flex; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 3px; border-radius: var(--r); background: var(--surface-3); gap: 2px; }
+.seg::-webkit-scrollbar { display: none; }
 .seg button { border: 0; background: transparent; height: 32px; padding: 0 14px; border-radius: 6px; font-weight: 500; font-size: 14px; color: var(--ink-2); white-space: nowrap; }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(13, 27, 46, 0.16); }
 .seg button .n { display: inline-block; min-width: 24px; margin-inline-start: 8px; padding: 0 6px; border-radius: 9px; background: var(--surface-3); font: 500 12px/18px var(--display); color: var(--ink-2); }
@@ -411,7 +412,10 @@ table.grid { border-collapse: separate; border-spacing: 0; width: 100%; min-widt
 .bar .track { height: 12px; position: relative; }
 .bar .fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-start-end-radius: 4px; border-end-end-radius: 4px; background: var(--c); }
 .bar .v { font: 600 13px var(--display); font-variant-numeric: tabular-nums; direction: ltr; text-align: end; }
-.key { display: flex; gap: 18px; font-size: 13px; color: var(--ink-2); }
+.key { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-2); }
+.panel-head { flex-wrap: wrap; }
+/* شريط تلبية كل فريق في التقارير */
+.cap-row.team-row { grid-template-columns: minmax(150px, 210px) minmax(0, 1fr) 54px; padding: 5px 0; border: 0; }
 .key span { display: inline-flex; align-items: center; gap: 6px; }
 .key i { width: 12px; height: 12px; border-radius: 3px; background: var(--c); }
 .cap-row { display: grid; grid-template-columns: 130px minmax(0, 1fr) 150px; gap: 14px; align-items: center; padding: 10px 0; }
@@ -527,6 +531,9 @@ dialog.confirm { width: min(420px, calc(100vw - 32px)); }
   .cap-row > :last-child { grid-column: 1 / -1; }
   .log li { grid-template-columns: 54px minmax(0, 1fr); }
   .log .who { grid-column: 2; grid-row: 2; }
+  .cap-row.team-row { grid-template-columns: minmax(0, 1fr) 54px; gap: 4px 12px; }
+  .cap-row.team-row > :first-child { grid-column: 1 / -1; }
+  .cap-row.team-row > :last-child { grid-column: auto; }
 }
 @media (max-width: 560px) {
   .summary .value { font-size: 26px; }
@@ -535,6 +542,14 @@ dialog.confirm { width: min(420px, calc(100vw - 32px)); }
   .tool { min-width: 36px; height: 36px; padding: 0 9px; }
   .form-grid { grid-template-columns: 1fr; }
   .board { max-height: none; }
+  /* الجداول: سطر واحد لكل خلية، والجدول يُمرَّر أفقياً بدل أن تتكسّر الأسماء والأرقام */
+  .list td { white-space: nowrap; }
+  .list th, .list td { padding-inline: 10px; }
+  /* خريطة الإشغال: الأيام السبعة كلها في عرض الهاتف */
+  .heat { min-width: 0; border-spacing: 2px; }
+  .heat th { font-size: 10.5px; }
+  .heat th[scope="row"] { width: 38px; font-size: 11px; }
+  .heat td { height: 32px; font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
