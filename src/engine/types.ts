@@ -47,7 +47,7 @@ export interface Closure {
 
 /**
  * التفسير: رمز السبب ومعطياته. الواجهة تحوّله إلى جملة باللغة المختارة (عربية أو إنجليزية).
- * الرموز: matched, no_pref, taken, team_busy, unavailable, fixed, fixed_lost, manual,
+ * الرموز: matched, no_pref, taken, team_busy, pref_free, unavailable, fixed, fixed_lost, manual,
  *         no_type, over_capacity, blocked
  */
 export type ReasonArgs = Record<string, string | number | string[]>;

@@ -10,6 +10,7 @@ import {
 } from "./scheduling.ts";
 
 const app = express();
+app.set("trust proxy", 1); // خلف خادم الاستضافة: req.secure يعكس اتصال المستخدم المشفّر
 app.use(express.json());
 app.use(express.static(fileURLToPath(new URL("../../public", import.meta.url))));
 
@@ -37,12 +38,12 @@ const nameOf = async (table: "facilities" | "teams", rowId: unknown) =>
 app.post("/api/login", async (req, res) => {
   const token = await login(text(req.body.username, "username"), text(req.body.password, "password"));
   if (!token) throw new InputError("bad_login");
-  res.setHeader("Set-Cookie", sessionCookie(token)).json({ ok: true });
+  res.setHeader("Set-Cookie", sessionCookie(token, req.secure)).json({ ok: true });
 });
 
 app.post("/api/logout", async (req, res) => {
   await logout(req);
-  res.setHeader("Set-Cookie", sessionCookie("", true)).json({ ok: true });
+  res.setHeader("Set-Cookie", sessionCookie("", req.secure, true)).json({ ok: true });
 });
 
 // اسم المؤسسة لصفحة الدخول، وهل لوحة العرض العامة مفعّلة

@@ -65,6 +65,9 @@ const REASONS = {
   no_pref: () => tr("لا يوجد وقت مفضّل؛ أُسندت أول فترة متاحة", "No preferred time; the first available slot was assigned"),
   taken: (a) => tr(`الوقت المفضّل مشغول (${listJoin(a.teams ?? [])})؛ أُسندت أقرب فترة متاحة`, `Preferred time taken by ${listJoin(a.teams ?? [])}; the nearest available slot was assigned`),
   team_busy: () => tr("للفريق جلسة أخرى في الوقت المفضّل؛ أُسندت أقرب فترة متاحة", "The team has another session at its preferred time; the nearest available slot was assigned"),
+  pref_free: (a) => (a.kept
+    ? tr("الوقت المفضّل صار شاغراً، وأُبقي الحجز في موضعه السابق حتى لا يتغيّر الجدول؛ يمكن نقله إليه يدوياً", "The preferred time is now free; the booking was kept in its previous slot so the schedule doesn't change. It can be moved there manually")
+    : tr("الوقت المفضّل شاغر؛ يمكن نقل الحجز إليه يدوياً", "The preferred time is free; the booking can be moved there manually")),
   unavailable: () => tr("الوقت المفضّل خارج ساعات التشغيل أو مغلق؛ أُسندت أقرب فترة متاحة", "The preferred time is outside operating hours or closed; the nearest available slot was assigned"),
   fixed: () => tr("موعد مثبّت من الإدارة", "Time fixed by the administration"),
   fixed_lost: () => tr("الموعد المثبّت لم يعد متاحاً (إغلاق أو تعديل في المرفق)؛ أُسندت أقرب فترة بديلة", "The fixed time is no longer available (closure or facility change); moved to the nearest alternative"),

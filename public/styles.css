@@ -335,6 +335,9 @@ table.grid { border-collapse: separate; border-spacing: 0; width: 100%; min-widt
 .grid .time.now { color: var(--accent-ink); background: var(--accent); }
 .grid td { min-width: 168px; height: 62px; vertical-align: top; }
 .grid.week td { min-width: 128px; }
+/* الأسبوع كاملاً (7 أيام) يظهر في شاشة الحاسوب المحمول دون تمرير أفقي؛ الاسم الطويل يُختصر ويظهر كاملاً في اللوح الجانبي */
+.grid.week { table-layout: fixed; min-width: 900px; }
+.grid.week td { min-width: 0; }
 .col-head { display: flex; align-items: center; gap: 10px; }
 .col-head .court { width: 42px; height: 28px; }
 .col-head strong { display: block; font: 600 14px var(--display); color: var(--ink); white-space: nowrap; }

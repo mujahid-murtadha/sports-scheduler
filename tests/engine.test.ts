@@ -138,3 +138,26 @@ test("إعادة الجدولة بعد إغلاق: يُنقل الحجز الم�
   assert.equal(moved[0].requestId, hit.requestId);
   assert.equal(countViolations(p2, second).total, 0);
 });
+
+test("بعد إلغاء طلب: الحجز الباقي لا يُنقل، ويُفسَّر بأن وقته المفضّل صار شاغراً", () => {
+  // B يريد 18 لكن A أخذها أولاً، فيُوضع B في 17. ثم يُلغى طلب A.
+  const p = problem([pitch("F", 17, 19)], [req("a", "A", "football", 0, 18), req("b", "B", "football", 0, 18)]);
+  const first = solve(p);
+  const previous = new Map(first.assignments.map((a) => [a.requestId, { facilityId: a.facilityId, day: a.day, hour: a.hour }]));
+  assert.equal(first.assignments.find((a) => a.requestId === "b")!.reason, "taken");
+  const second = solve({ ...p, requests: [p.requests[1]] }, { previous });
+  const b = second.assignments[0];
+  assert.equal(b.hour, previous.get("b")!.hour); // لم يتحرّك
+  assert.equal(b.reason, "pref_free");
+  assert.equal(b.reasonArgs?.kept, 1);
+});
+
+test("المدقّق يكشف الحجز المكرّر والمرفق غير الموجود وتعارض الفريق", () => {
+  const p = problem([pitch("F", 17, 19), pitch("G", 17, 19)], [req("r1", "A"), req("r2", "A")]);
+  const a = (requestId: string, facilityId: string, hour: number) =>
+    ({ requestId, teamId: "A", facilityId, day: 0, hour, matchedPreference: false, fixed: false, reason: "manual" });
+  const v = countViolations(p, { assignments: [a("r1", "F", 17), a("r1", "F", 18), a("r2", "X", 17), a("r2", "G", 17)], unscheduled: [], stats: { searchSteps: 0, backtracks: 0, relaxations: 0 } });
+  assert.equal(v.duplicates, 2); // r1 مرتين، r2 مرتين
+  assert.equal(v.invalid, 1); // المرفق X غير موجود
+  assert.equal(v.teamConflicts, 1); // الفريق A في F وG الساعة 17
+});

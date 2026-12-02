@@ -33,8 +33,9 @@ export async function login(username: string, password: string): Promise<string 
   return token;
 }
 
-export const sessionCookie = (token: string, clear = false) =>
-  `sid=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${clear ? 0 : SESSION_DAYS * 86400}`;
+/** ملف الجلسة: HttpOnly لا تقرؤه الشيفرة، وSecure على HTTPS فلا يُرسل عبر اتصال غير مشفّر */
+export const sessionCookie = (token: string, secure: boolean, clear = false) =>
+  `sid=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${clear ? 0 : SESSION_DAYS * 86400}${secure ? "; Secure" : ""}`;
 
 const tokenFrom = (req: Request) => /(?:^|;\s*)sid=([a-f0-9]+)/.exec(req.headers.cookie ?? "")?.[1];
 

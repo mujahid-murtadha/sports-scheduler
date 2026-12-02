@@ -2,22 +2,32 @@
 import { generateSlots, isClosed } from "./scheduler.ts";
 import type { Assignment, Problem, Request, Schedule, SlotValue } from "./types.ts";
 
-/** مدقّق مستقل عن المحرّك: يعدّ خروقات القيود الصلبة في أي جدول */
+/**
+ * مدقّق مستقل عن المحرّك: يعدّ خروقات القيود الصلبة في أي جدول.
+ * لا يستعمل شيئاً من شيفرة المحرّك، فيفحص القيود بتعريفها المباشر.
+ */
 export function countViolations(problem: Problem, schedule: Schedule) {
   const facility = new Map(problem.facilities.map((f) => [f.id, f]));
   const request = new Map(problem.requests.map((r) => [r.id, r]));
   const facilitySlot = new Map<string, number>();
   const teamSlot = new Map<string, number>();
+  const placedRequest = new Map<string, number>();
   let typeMismatch = 0;
   let outsideHours = 0;
   let closed = 0;
+  let invalid = 0; // حجز لمرفق غير موجود (أو خارج الخدمة) أو لطلب غير موجود أو لفريق غير فريق الطلب
 
   for (const a of schedule.assignments) {
-    const f = facility.get(a.facilityId)!;
-    const r = request.get(a.requestId)!;
+    const f = facility.get(a.facilityId);
+    const r = request.get(a.requestId);
+    placedRequest.set(a.requestId, (placedRequest.get(a.requestId) ?? 0) + 1);
+    if (!f || !r || r.teamId !== a.teamId) {
+      invalid++;
+      continue;
+    }
     if (f.type !== r.facilityType) typeMismatch++;
     if (a.hour < f.openHour || a.hour >= f.closeHour || a.day < 0 || a.day >= problem.days) outsideHours++;
-    if (isClosed(problem.closures, a)) closed++;
+    if ((problem.closures ?? []).some((c) => c.facilityId === a.facilityId && c.day === a.day && a.hour >= c.fromHour && a.hour < c.toHour)) closed++;
     const fk = `${a.facilityId}|${a.day}|${a.hour}`;
     const tk = `${a.teamId}|${a.day}|${a.hour}`;
     facilitySlot.set(fk, (facilitySlot.get(fk) ?? 0) + 1);
@@ -26,13 +36,16 @@ export function countViolations(problem: Problem, schedule: Schedule) {
   const extra = (m: Map<string, number>) => [...m.values()].reduce((sum, n) => sum + (n - 1), 0);
   const facilityConflicts = extra(facilitySlot);
   const teamConflicts = extra(teamSlot);
+  const duplicates = extra(placedRequest); // الطلب الواحد لا يُحجز له موضعان
   return {
     facilityConflicts,
     teamConflicts,
     typeMismatch,
     outsideHours,
     closed,
-    total: facilityConflicts + teamConflicts + typeMismatch + outsideHours + closed,
+    invalid,
+    duplicates,
+    total: facilityConflicts + teamConflicts + typeMismatch + outsideHours + closed + invalid + duplicates,
   };
 }
 

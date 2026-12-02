@@ -1,6 +1,6 @@
 // محرّك الجدولة: نمذجة CSP + بحث بالتراجع (Backtracking) + فحص أمامي (Forward Checking)
 // بلا أي مكتبة حل جاهزة.
-import type { Assignment, Closure, Facility, Problem, Request, Schedule, SlotValue, Unscheduled } from "./types.ts";
+import type { Assignment, Closure, Facility, Problem, Request, Schedule, SlotValue, TimePoint, Unscheduled } from "./types.ts";
 
 const STEP_BUDGET = 200_000; // حد أقصى لخطوات البحث في المحاولة الواحدة
 
@@ -95,7 +95,7 @@ export function solve(problem: Problem, options: SolveOptions = {}): Schedule {
     unscheduled.push({ requestId: victim.id, teamId: victim.teamId, reason: "blocked" });
   }
 
-  return { assignments: explain(problem, active, solution, slots, fixedAt), unscheduled, stats };
+  return { assignments: explain(problem, active, solution, slots, fixedAt, options.previous), unscheduled, stats };
 }
 
 interface SearchResult {
@@ -218,11 +218,16 @@ function explain(
   solution: Map<string, number>,
   slots: SlotValue[],
   fixedAt: Map<string, number>,
+  previous?: Map<string, SlotValue>,
 ): Assignment[] {
   const teamName = new Map(problem.teams.map((t) => [t.id, t.name]));
   const typeOf = new Map(problem.facilities.map((f) => [f.id, f.type]));
   const reqById = new Map(requests.map((r) => [r.id, r]));
   const placed = [...solution.entries()].map(([id, v]) => ({ req: reqById.get(id)!, slot: slots[v] }));
+  const used = new Set(placed.map((o) => slotKey(o.slot)));
+  // هل بقي في الوقت المفضّل مرفق شاغر من نوع الطلب؟ (يحدث بعد إلغاء طلب في إعادة الجدولة)
+  const freeAt = (type: string, t: TimePoint) =>
+    slots.some((s) => typeOf.get(s.facilityId) === type && s.day === t.day && s.hour === t.hour && !used.has(slotKey(s)));
 
   return placed.map(({ req, slot }) => {
     const p = req.preferred;
@@ -239,7 +244,10 @@ function explain(
       const occupants = atPreferred
         .filter((o) => o.req.teamId !== req.teamId && typeOf.get(o.slot.facilityId) === req.facilityType)
         .map((o) => teamName.get(o.req.teamId) ?? o.req.teamId);
+      const prev = previous?.get(req.id);
+      const kept = !!prev && slotKey(prev) === slotKey(slot);
       if (atPreferred.some((o) => o.req.teamId === req.teamId)) reason = "team_busy"; // للفريق جلسة أخرى في وقته المفضّل
+      else if (freeAt(req.facilityType, p)) { reason = "pref_free"; reasonArgs = { kept: kept ? 1 : 0 }; } // الوقت المفضّل شاغر الآن؛ أُبقي الحجز في موضعه لتقليل التغيير
       else if (occupants.length) { reason = "taken"; reasonArgs = { teams: [...new Set(occupants)] }; } // الوقت المفضّل مشغول بفرق أخرى
       else reason = "unavailable"; // الوقت المفضّل خارج ساعات التشغيل أو مغلق
     }
