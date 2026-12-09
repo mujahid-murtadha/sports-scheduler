@@ -300,7 +300,8 @@ app.post("/api/data/clear", async (_req, res) => {
 // معالجة الأخطاء: رسالة مفهومة بلغة المستخدم
 app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
   const lang = langOf(req);
-  if (err instanceof InputError) return res.status(400).json({ error: message(lang, err.key, err.params) });
+  // تجاوز حد المحاولات يُعاد بالرمز 429 (طلبات كثيرة)، وبقية أخطاء الإدخال بالرمز 400
+  if (err instanceof InputError) return res.status(err.key === "too_many" ? 429 : 400).json({ error: message(lang, err.key, err.params) });
   console.error(err);
   res.status(500).json({ error: message(lang, "server_error") });
 });
