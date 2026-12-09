@@ -447,6 +447,10 @@ table.grid { border-collapse: separate; border-spacing: 0; width: 100%; min-widt
 .form-error { color: var(--red); background: var(--red-tint); border-radius: var(--r); padding: 8px 12px; font-size: 14px; margin: 14px 0 0; }
 .board-link { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 10px 12px; border-radius: var(--r); background: var(--surface-2); border: 1px solid var(--line); font-size: 14px; }
 .board-link code { direction: ltr; flex: 1; font-family: var(--body); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* مشاركة رابط البوابة: رمز QR وملصق للطباعة */
+.share { display: flex; align-items: center; gap: 16px; margin-top: 12px; }
+.share img { border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 4px; flex: none; }
+.share p { margin: 0 0 10px; font-size: 13.5px; color: var(--ink-2); line-height: 1.6; }
 .log-day { padding: 10px 20px 6px; font: 600 13.5px var(--display); color: var(--ink-2); background: var(--surface-2); border-block: 1px solid var(--line); }
 .log-day:first-child { border-top: 0; }
 .log { list-style: none; margin: 0; padding: 0; }

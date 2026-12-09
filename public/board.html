@@ -46,7 +46,12 @@
     .slots li.closed small { display: block; font: 400 14px var(--body); color: #8FB3A0; }
     .slots li.closed { background: repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 8px, transparent 8px 16px); }
     .none { color: #9EC2AE; font-size: 18px; }
-    footer { padding: 12px 40px; font-size: 13.5px; color: #7FA48F; display: flex; justify-content: space-between; }
+    footer { padding: 12px 40px; font-size: 13.5px; color: #7FA48F; display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+    /* رمز بوابة الفرق: من يرى جدول اليوم عند المدخل يمسحه ليطلب مواعيد لفريقه */
+    .join { display: flex; align-items: center; gap: 14px; }
+    .join img { width: 84px; height: 84px; background: #fff; border-radius: 8px; padding: 4px; }
+    .join b { display: block; font: 700 18px var(--display); color: #fff; }
+    .join span { font-size: 14px; color: #A6C9B5; }
     .off { flex: 1; display: grid; place-items: center; text-align: center; padding: 40px; }
     .off h2 { font: 800 30px var(--brand); }
     .off p { color: #9EC2AE; font-size: 18px; }
@@ -63,7 +68,8 @@
     <div class="clock"><b id="clock"></b><span id="day"></span></div>
   </header>
   <div class="cols" id="cols"></div>
-  <footer><span data-en="Nasaq: sports facility scheduling">نسق: نظام جدولة المرافق الرياضية</span><span id="updated"></span></footer>
+  <footer><div class="join" id="join" hidden><img src="/api/public/qr.svg?page=portal" alt=""><div><b data-en="Request training times for your team">اطلب مواعيد تدريب لفريقك</b><span data-en="Scan the code to open the team portal">امسح الرمز لفتح بوابة الفرق</span></div></div>
+    <span data-en="Nasaq: sports facility scheduling">نسق: نظام جدولة المرافق الرياضية</span><span id="updated"></span></footer>
 
   <script>
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -123,6 +129,7 @@
     }
 
     document.title = tr("جلسات اليوم | نسق", "Today's sessions | Nasaq");
+    fetch("/api/public/info").then((r) => r.json()).then((i) => (document.getElementById("join").hidden = !i.teamPortal)).catch(() => {});
     tick(); load();
     setInterval(tick, 15000);
     setInterval(load, 60000);

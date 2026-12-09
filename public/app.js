@@ -647,7 +647,7 @@ function settings() {
       <div class="form-actions"><button class="btn">${tr("حفظ", "Save")}</button></div></div></form>
 
     <section class="panel"><div class="panel-head"><h2>${tr("لوحة العرض العامة", "Public board")}</h2></div><div class="panel-body">
-      <p class="muted" style="margin:0 0 14px">${tr("شاشة لمدخل المركز تعرض جلسات اليوم في كل مرفق والجلسة الجارية الآن. لا تعرض بيانات الاتصال بالفرق، ولا تحتاج تسجيل دخول.", "A screen for the entrance showing today's sessions in every facility and the one in progress. It shows no contact details and needs no sign-in.")}</p>
+      <p class="muted" style="margin:0 0 14px">${tr("شاشة لمدخل المركز تعرض جلسات اليوم في كل مرفق والجلسة الجارية الآن، لمن يصل من اللاعبين والمدربين وأولياء الأمور وحرّاس المرافق. افتح رابطها مرة على جهاز موصول بشاشة المدخل بملء الشاشة، فتتحدّث وحدها كل دقيقة. لا تعرض بيانات الاتصال بالفرق، وإذا كانت بوابة الفرق مفعّلة ظهر عليها رمز البوابة.", "A screen for the entrance showing today's sessions in every facility and the one in progress, for arriving players, coaches, parents and facility staff. Open its link once, full screen, on a device connected to the entrance screen; it refreshes itself every minute. It shows no contact details, and shows the team portal's code when the portal is on.")}</p>
       <label class="switch"><input type="checkbox" data-change="public-board" ${on ? "checked" : ""}><span class="track"></span>${on ? tr("مفعّلة", "On") : tr("متوقفة", "Off")}</label>
       ${on ? `<div class="board-link">${icon("screen")}<code>${esc(boardUrl)}</code><a class="btn-quiet" href="/board.html" target="_blank" rel="noopener">${icon("external", "i-sm")}${tr("فتح", "Open")}</a></div>` : ""}
     </div></section>
@@ -655,7 +655,10 @@ function settings() {
     <section class="panel"><div class="panel-head"><h2>${tr("بوابة الفرق", "Team portal")}</h2></div><div class="panel-body">
       <p class="muted" style="margin:0 0 14px">${tr("صفحة عامة تقدّم منها الفرق طلبات الحجز بنفسها وتتابعها برمز، ثم ترى جدولها بعد إصداره. لا يدخل أي طلب الجدول قبل أن تقبله الإدارة من «الطلبات الواردة».", "A public page where teams submit booking requests themselves, follow them with a code, and see their schedule once it is out. No request enters the schedule before you accept it under “Incoming requests”.")}</p>
       <label class="switch"><input type="checkbox" data-change="team-portal" ${S.settings.teamPortal === "on" ? "checked" : ""}><span class="track"></span>${S.settings.teamPortal === "on" ? tr("مفعّلة", "On") : tr("متوقفة", "Off")}</label>
-      ${S.settings.teamPortal === "on" ? `<div class="board-link">${icon("external")}<code>${esc(portalUrl())}</code><a class="btn-quiet" href="/portal.html" target="_blank" rel="noopener">${icon("external", "i-sm")}${tr("فتح", "Open")}</a></div>` : ""}
+      ${S.settings.teamPortal === "on" ? `<div class="board-link">${icon("external")}<code>${esc(portalUrl())}</code><a class="btn-quiet" href="/portal.html" target="_blank" rel="noopener">${icon("external", "i-sm")}${tr("فتح", "Open")}</a></div>
+      <div class="share"><img src="/api/public/qr.svg?page=portal" alt="${tr("رمز QR لرابط بوابة الفرق", "QR code for the team portal link")}" width="112" height="112">
+        <div><p>${tr("أوصل الرابط إلى الفرق: أرسله في مجموعة المدربين أو صفحة المركز، أو اطبع الملصق وعلّقه في لوحة الإعلانات. ويظهر الرمز نفسه على شاشة المدخل.", "Get the link to teams: send it to the coaches' group or the centre's page, or print the poster for the notice board. The same code appears on the entrance screen.")}</p>
+        <a class="btn-quiet" href="/poster.html" target="_blank" rel="noopener">${icon("print", "i-sm")}${tr("طباعة ملصق", "Print poster")}</a></div></div>` : ""}
     </div></section>
 
     <section class="panel wide"><div class="panel-head"><h2>${tr("المستخدمون", "Users")}</h2><button class="btn-quiet" data-action="form" data-form="user">${icon("plus")}${tr("إضافة مستخدم", "Add user")}</button></div>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ملصق بوابة الفرق | نسق</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script src="i18n.js"></script>
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    /* ملصق بوابة الفرق: صفحة A4 تُطبع وتُعلَّق في لوحة إعلانات المركز */
+    @page { size: A4; margin: 0; }
+    body { background: #E9EEEA; display: grid; justify-items: center; padding: 28px 12px 40px; gap: 16px; }
+    .sheet { width: 210mm; min-height: 297mm; padding: 0; margin: 0; background: #fff; display: flex; flex-direction: column; box-shadow: 0 2px 18px rgba(0, 0, 0, .12); }
+    .top { background: radial-gradient(120% 100% at 50% 0%, #15553A 0%, #0B2D1F 70%); color: #fff; padding: 22mm 18mm 16mm; text-align: center; }
+    .top .org { display: inline-flex; align-items: center; gap: 10px; font: 800 22px var(--brand); color: #DDEBE2; }
+    .top .org svg { width: 34px; height: 34px; }
+    .top h1 { font: 800 40px/1.35 var(--brand); margin: 14mm 0 5mm; }
+    [dir="ltr"] .top h1 { font-family: var(--display); font-weight: 700; }
+    .top p { font-size: 19px; line-height: 1.7; color: #C9E0D2; margin: 0 auto; max-width: 150mm; }
+    .mid { flex: 1; display: grid; justify-items: center; align-content: center; gap: 6mm; padding: 12mm 18mm; }
+    .mid img { width: 82mm; height: 82mm; }
+    .mid .url { direction: ltr; font: 600 17px var(--display); color: #0F3D2A; }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8mm; padding: 0 18mm 14mm; }
+    .steps div { border-top: 3px solid #F4C20D; padding-top: 4mm; }
+    .steps b { display: block; font: 700 26px var(--display); color: #157347; }
+    .steps span { font-size: 16px; line-height: 1.65; color: #24372D; }
+    .foot { padding: 6mm 18mm 10mm; font-size: 13px; color: #6A7F73; text-align: center; border-top: 1px solid #E1E8E3; }
+    .bar { display: flex; gap: 10px; }
+    .off { padding: 60px; text-align: center; font-size: 18px; }
+    @media print { body { background: none; padding: 0; } .sheet { box-shadow: none; } .bar { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="bar"><button class="btn" onclick="print()" data-en="Print poster">طباعة الملصق</button></div>
+  <main class="sheet" id="sheet">
+    <div class="top">
+      <span class="org"><svg aria-hidden="true"><use href="icons.svg#brand"/></svg><span id="org"></span></span>
+      <h1 data-en="Request weekly training times for your team">اطلب مواعيد تدريب أسبوعية لفريقك</h1>
+      <p data-en="For clubs, academies, schools, faculties and any group that trains regularly during the season.">للأندية والأكاديميات والمدارس والكليات وأي مجموعة تتدرّب بانتظام خلال الموسم.</p>
+    </div>
+    <div class="mid">
+      <img src="/api/public/qr.svg?page=portal" alt="">
+      <span class="url" id="url"></span>
+    </div>
+    <div class="steps">
+      <div><b>1</b><span data-en="Scan the code and choose your training days and preferred hours.">امسح الرمز واختر أيام تدريبك والساعة المناسبة لكل يوم.</span></div>
+      <div><b>2</b><span data-en="Keep the tracking code you get after sending.">احتفظ برمز المتابعة الذي يظهر لك بعد الإرسال.</span></div>
+      <div><b>3</b><span data-en="Once the administration publishes the schedule, enter your code to see your team's times.">بعد أن تُصدر الإدارة الجدول، أدخل رمزك لترى مواعيد فريقك.</span></div>
+    </div>
+    <div class="foot" data-en="Nasaq: sports facility scheduling. One-off bookings, such as a friendly match: contact the administration.">نسق: نظام جدولة المرافق الرياضية. للحجز لمرة واحدة، كمباراة ودية: تواصل مع الإدارة.</div>
+  </main>
+  <script>
+    document.title = tr("ملصق بوابة الفرق | نسق", "Team portal poster | Nasaq");
+    document.getElementById("url").textContent = `${location.host}/portal.html`;
+    fetch("/api/public/info").then((r) => r.json()).then((info) => {
+      document.getElementById("org").textContent = info.orgName;
+      if (!info.teamPortal) document.getElementById("sheet").outerHTML =
+        `<main class="sheet off">${tr("بوابة الفرق متوقفة. فعّلها من صفحة الإعدادات قبل طباعة الملصق.", "The team portal is off. Turn it on in Settings before printing the poster.")}</main>`;
+    });
+  </script>
+</body>
+</html>

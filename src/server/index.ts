@@ -1,5 +1,6 @@
 // خادم الويب (Express): واجهة برمجية REST + تقديم ملفات الواجهة
 import express, { type NextFunction, type Request, type Response } from "express";
+import QRCode from "qrcode";
 import { fileURLToPath } from "node:url";
 import { ensureDefaultAdmin, hashPassword, login, logout, requireUser, sessionCookie, verifyPassword } from "./auth.ts";
 import { initSchema, pool } from "./db.ts";
@@ -76,6 +77,13 @@ app.post("/api/public/submissions", async (req, res) => {
 app.get("/api/public/submissions/:code", async (req, res) => {
   rateLimit(`track|${req.ip}`, 30, 10 * 60 * 1000);
   res.json(await track(String(req.params.code)));
+});
+
+// رمز QR لرابط بوابة الفرق أو لوحة العرض، لملصق المركز وشاشة المدخل. لا يحمل إلا رابط النظام نفسه
+app.get("/api/public/qr.svg", async (req, res) => {
+  const page = req.query.page === "board" ? "board" : "portal";
+  const svg = await QRCode.toString(`${req.protocol}://${req.get("host")}/${page}.html`, { type: "svg", margin: 1, color: { dark: "#0F3D2A", light: "#FFFFFF" } });
+  res.type("image/svg+xml").set("Cache-Control", "public, max-age=3600").send(svg);
 });
 
 // لوحة العرض العامة (شاشة المدخل): لا تتطلب دخولاً، وتعمل فقط إذا فعّلتها الإدارة
