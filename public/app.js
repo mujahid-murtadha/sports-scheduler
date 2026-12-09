@@ -58,6 +58,7 @@ function capacity(f) {
   return n;
 }
 const sessionsOn = (f) => S.assignments.filter((a) => a.facility_id === f.id).length;
+const money = (x) => `<span class="num">${new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 }).format(x)}</span> ${esc(S.settings.currency)}`;
 const teamColor = (teamId) => `var(--${X.teamType.get(teamId) ?? "football"})`;
 const prefText = (r) => (r.pref_day === null ? tr("بلا تفضيل", "No preference") : `${DAYS[r.pref_day]} <span class="num">${hourText(r.pref_hour)}</span>`);
 // رسم المرفق: الملعب الثاني من النوع نفسه يأخذ رسم ملعب التدريب
@@ -447,7 +448,6 @@ function inbox() {
       ${on ? `<div class="board-link">${icon("external")}<code>${esc(portalUrl())}</code><a class="btn-quiet" href="/portal.html" target="_blank" rel="noopener">${tr("فتح", "Open")}</a></div>` : ""}
     </div>${on ? "" : `<a class="btn-quiet" href="#settings">${tr("الإعدادات", "Settings")}</a>`}</div></div>`;
   const card = (s) => {
-    const pref = s.pref_day === null ? tr("بلا تفضيل", "No preference") : `${DAYS[s.pref_day]} <span class="num">${hourText(s.pref_hour)}</span>`;
     const state = s.status === "pending"
       ? `<span class="tag ${s.team_exists ? "ok" : "new"}">${s.team_exists ? tr("فريق مسجّل", "Registered team") : tr("فريق جديد", "New team")}</span>`
       : s.status === "accepted" ? `<span class="tag ok">${tr("مقبول", "Accepted")}</span>` : `<span class="tag no">${tr("مرفوض", "Declined")}</span>`;
@@ -459,8 +459,8 @@ function inbox() {
       <div class="sub-top"><div class="team-cell"><span class="team-dot" style="--c:var(--${kind(s.facility_type)})">${initial(s.team_name)}</span><strong>${nm(s.team_name)}</strong></div>${state}</div>
       <dl class="sub-facts">
         <div><dt>${tr("الرياضة", "Sport")}</dt><dd>${typeLabel(s.facility_type)}</dd></div>
-        <div><dt>${tr("الجلسات في الأسبوع", "Sessions a week")}</dt><dd class="num">${s.count}</dd></div>
-        <div><dt>${tr("الموعد المفضّل", "Preferred time")}</dt><dd>${pref}</dd></div>
+        <div><dt>${tr("الجلسات في الأسبوع", "Sessions a week")}</dt><dd>${count(s.sessions.length, "session")}</dd></div>
+        <div><dt>${tr("الأوقات المفضّلة", "Preferred times")}</dt><dd>${s.sessions.map((x) => `<span class="nowrap">${DAYS[x.day]} <span class="num">${hourText(x.hour)}</span></span>`).join("<br>")}</dd></div>
         <div><dt>${tr("المسؤول", "Contact")}</dt><dd>${esc(s.coach)}<br><a class="phone num" style="white-space:nowrap" href="tel:${esc(s.phone)}">${esc(phoneText(s.phone))}</a></dd></div>
       </dl>
       ${s.note ? `<p class="sub-note">${esc(s.note)}</p>` : ""}
@@ -510,7 +510,7 @@ function facilities() {
     return `<article class="panel fac-card ${f.active ? "" : "off"}">
       <div class="art"><img src="art/${artFor(f)}.svg" alt="" loading="lazy"><span class="tag ${f.active ? "ok" : "off"}">${f.active ? tr("في الخدمة", "In service") : tr("خارج الخدمة", "Out of service")}</span></div>
       <div class="info"><h3>${nm(f.name)}</h3>
-        <div class="facts"><span>${typeLabel(f.type)}</span><span>${icon("clock")}${span(f.open_hour, f.close_hour)}</span>${closures ? `<span>${icon("cone")}${count(closures, "closure")}</span>` : ""}</div></div>
+        <div class="facts"><span>${typeLabel(f.type)}</span><span>${icon("clock")}${span(f.open_hour, f.close_hour)}</span>${closures ? `<span>${icon("cone")}${count(closures, "closure")}</span>` : ""}${Number(f.hourly_rate) ? `<span>${money(Number(f.hourly_rate))} / ${tr("ساعة", "hour")}</span>` : ""}</div></div>
       <div class="occ">${tr("إشغال الأسبوع", "Weekly occupancy")} <b class="num">${n}/${c}</b><div class="meter" style="--c:var(--${kind(f.type)})"><i style="width:${c ? Math.min(100, (n / c) * 100) : 0}%"></i></div></div>
       <div class="foot">
         <button class="btn-ghost" data-action="form" data-form="facility" data-id="${f.id}">${icon("edit", "i-sm")}${tr("تعديل", "Edit")}</button>
@@ -523,7 +523,7 @@ function facilities() {
     <td class="actions"><button class="btn-ghost danger" data-action="delete-closure" data-id="${c.id}">${tr("إلغاء الإغلاق", "Remove closure")}</button></td></tr>`).join("");
   return head + `<div class="fac-grid">${cards}</div>
     <section class="panel" style="margin-top:22px">
-      <div class="panel-head"><h2>${tr("فترات الإغلاق", "Closures")}</h2><span class="muted">${tr("ساعات لا يُحجز فيها المرفق خلال الأسبوع", "Hours when a facility can't be booked")}</span></div>
+      <div class="panel-head"><h2>${tr("فترات الإغلاق", "Closures")}</h2><span class="muted">${tr("ساعات لا يُحجز فيها المرفق، تتكرر كل أسبوع حتى تُلغى", "Hours a facility can't be booked; they repeat every week until removed")}</span></div>
       <div class="panel-body" style="padding:12px 0 0">${S.closures.length
         ? `<div class="table-wrap"><table class="list"><thead><tr><th>${tr("المرفق", "Facility")}</th><th>${tr("اليوم", "Day")}</th><th>${tr("الساعات", "Hours")}</th><th>${tr("السبب", "Reason")}</th><th></th></tr></thead><tbody>${closureRows}</tbody></table></div>`
         : `<p class="muted" style="margin:0;padding:0 20px 18px">${tr("لا توجد فترات إغلاق. استخدم «إغلاق فترة» للصيانة أو المباريات الرسمية أو الفعاليات.", "No closures. Use “Close a period” for maintenance, official matches or events.")}</p>`}</div>
@@ -558,6 +558,28 @@ function reports() {
       <span class="small ${ratio > 1 ? "" : "muted"}"><b class="num">${pct(ratio)}</b> ${ratio > 1 ? `<span style="color:var(--red)">${tr("الطلب يفوق الطاقة", "demand exceeds capacity")}</span>` : tr("من الطاقة", "of capacity")}</span></div>`;
   }).join("");
 
+  // الأثر المالي: الساعات المحجوزة والشاغرة مقوّمة برسم ساعة كل مرفق (أسبوع واحد من الجدول)
+  const priced = S.facilities.filter((f) => f.active && Number(f.hourly_rate) > 0);
+  let finance = `<p class="muted" style="margin:0">${tr("حدّد رسم ساعة الاستخدام لكل مرفق من صفحة «المرافق» ليظهر هنا الإيراد المتوقع وقيمة الساعات الشاغرة.", "Set each facility's hourly rate on the Facilities page to see the expected revenue and the value of idle hours here.")}</p>`;
+  if (priced.length) {
+    const rows = priced.map((f) => ({ f, rate: Number(f.hourly_rate), used: sessionsOn(f), cap: capacity(f) }));
+    const income = rows.reduce((s, r) => s + r.used * r.rate, 0);
+    const idle = rows.reduce((s, r) => s + Math.max(r.cap - r.used, 0) * r.rate, 0);
+    // الطلب غير الملبّى: لو توفرت له طاقة لأُجّر بمتوسط رسم مرافق نوعه
+    const avgRate = (t) => { const fs = priced.filter((f) => f.type === t); return fs.length ? fs.reduce((s, f) => s + Number(f.hourly_rate), 0) / fs.length : 0; };
+    const lost = S.unscheduled.reduce((s, u) => s + avgRate(X.req.get(u.request_id)?.facility_type), 0);
+    const gain = m.revenue !== undefined && b.revenue !== undefined ? m.revenue - b.revenue : null;
+    const table = rows.map((r) => `<tr><td>${nm(r.f.name)}</td><td>${money(r.rate)}</td><td class="num">${r.used}/${r.cap}</td><td>${money(r.used * r.rate)}</td><td class="num">${Math.max(r.cap - r.used, 0)}</td><td>${money(Math.max(r.cap - r.used, 0) * r.rate)}</td></tr>`).join("");
+    finance = `<div class="summary fin">
+        <div><div class="label">${tr("الإيراد الأسبوعي المتوقع", "Expected weekly revenue")}</div><div class="value">${money(income)}</div>
+          <div class="note">${gain === null ? tr("من الحجوزات المؤكدة", "From confirmed bookings") : tr(`${gain >= 0 ? "يزيد" : "يقل"} ${money(Math.abs(gain))} عن التوزيع بالأسبقية`, `${money(Math.abs(gain))} ${gain >= 0 ? "more" : "less"} than first-come-first-served`)}</div></div>
+        <div><div class="label">${tr("قيمة الساعات الشاغرة", "Value of idle hours")}</div><div class="value">${money(idle)}</div><div class="note">${tr("طاقة متاحة لم تُستغل هذا الأسبوع", "Capacity left unused this week")}</div></div>
+        <div><div class="label">${tr("قيمة الطلب غير الملبّى", "Value of unmet demand")}</div><div class="value">${money(lost)}</div><div class="note">${tr(`${count(S.unscheduled.length, "request")} لم تتوفر لها طاقة`, `${count(S.unscheduled.length, "request")} with no capacity`)}</div></div>
+      </div>
+      <div class="table-wrap"><table class="list"><thead><tr><th>${tr("المرفق", "Facility")}</th><th>${tr("رسم الساعة", "Hourly rate")}</th><th>${tr("محجوز/متاح", "Booked/available")}</th><th>${tr("الإيراد", "Revenue")}</th><th>${tr("ساعات شاغرة", "Idle hours")}</th><th>${tr("قيمتها", "Their value")}</th></tr></thead><tbody>${table}</tbody></table></div>
+      <p class="muted small" style="margin:14px 0 0">${tr("الأرقام لأسبوع واحد، والجدول يتكرر كل أسبوع من الموسم. قيمة الطلب غير الملبّى إيراد ممكن لو توفرت طاقة إضافية من النوع نفسه، فهي مؤشر لقرار التوسعة.", "Figures are for one week; the schedule repeats every week of the season. Unmet demand is revenue that extra capacity of the same type could earn, a pointer for expansion decisions.")}</p>`;
+  }
+
   const teamRatios = S.teams.map((t) => {
     const asked = S.requests.filter((r) => r.team_id === t.id).length;
     return { t, asked, got: S.assignments.filter((a) => a.team_id === t.id).length };
@@ -582,6 +604,8 @@ function reports() {
           `التوزيع بالأسبقية: معالجة الطلبات نفسها بترتيب ورودها، كلٌّ في موعده المطلوب أو الساعة المجاورة إن توفّرت، وهو الأسلوب اليدوي المعتاد. التعارضات في الجدولين: <span class="num">${m.conflicts}</span> و<span class="num">${b.conflicts}</span>.`,
           `First-come-first-served: the same requests handled in arrival order, each at its requested time or the adjacent hour if free, the usual manual method. Conflicts in the two schedules: <span class="num">${m.conflicts}</span> and <span class="num">${b.conflicts}</span>.`)}</p></div>
     </section>
+    <section class="panel" style="margin-top:20px"><div class="panel-head"><h2>${tr("الأثر المالي الأسبوعي", "Weekly financial impact")}</h2><span class="muted">${tr("الساعات مقوّمة برسم ساعة كل مرفق", "Hours valued at each facility's hourly rate")}</span></div>
+      <div class="panel-body">${finance}</div></section>
     <div class="two" style="margin-top:20px">
       <section class="panel"><div class="panel-head"><h2>${tr("الطلب مقارنة بالطاقة", "Demand vs capacity")}</h2><span class="muted">${tr("لكل نوع مرفق", "By facility type")}</span></div><div class="panel-body">${capRows}</div></section>
       <section class="panel"><div class="panel-head"><h2>${tr("تلبية كل فريق", "Fulfilment by team")}</h2>
@@ -614,8 +638,12 @@ function settings() {
     <td><span class="ltr">${esc(u.username)}</span></td><td>${fmt(u.created_at, { day: "numeric", month: "long", year: "numeric" })}</td>
     <td class="actions">${u.id === S.user.id ? `<span class="muted small">${tr("حسابك", "Your account")}</span>` : `<button class="btn-ghost danger" data-action="delete-user" data-id="${u.id}">${tr("حذف", "Delete")}</button>`}</td></tr>`).join("");
   return `<div class="settings">
-    <form class="panel" id="org-form"><div class="panel-head"><h2>${tr("المؤسسة", "Organisation")}</h2></div><div class="panel-body">
-      <label class="field">${tr("اسم المؤسسة كما يظهر في الترويسة والطباعة", "Organisation name, as shown in headers and printouts")}<input name="orgName" value="${esc(S.settings.orgName)}" required></label>
+    <form class="panel" id="org-form"><div class="panel-head"><h2>${tr("بيانات المؤسسة", "Organisation details")}</h2></div><div class="panel-body">
+      <p class="muted" style="margin:0 0 14px">${tr("يُثبَّت النظام لمؤسسة واحدة، وتُضبط بياناتها مرة عند تهيئته، فتظهر في الترويسة والتقارير المطبوعة وبوابة الفرق ولوحة العرض.", "The system is installed for one organisation, whose details are set once at setup; they appear in headers, printed reports, the team portal and the public board.")}</p>
+      <div class="form-grid">
+        <label class="field">${tr("اسم المؤسسة", "Organisation name")}<input name="orgName" value="${esc(S.settings.orgName)}" required></label>
+        <label class="field">${tr("العملة", "Currency")}<input name="currency" value="${esc(S.settings.currency)}" required maxlength="12"></label>
+      </div>
       <div class="form-actions"><button class="btn">${tr("حفظ", "Save")}</button></div></div></form>
 
     <section class="panel"><div class="panel-head"><h2>${tr("لوحة العرض العامة", "Public board")}</h2></div><div class="panel-body">
@@ -756,17 +784,25 @@ const typeChoices = () => {
   return (present.length ? present : Object.keys(TYPES)).map((t) => [t, typeLabel(t)]);
 };
 
+/** ساعات عمل نوع المرفق (أبكر فتح وأبعد إغلاق بين مرافقه العاملة) لاختيار الساعة المفضّلة */
+const typeHours = (type) => {
+  const fs = S.facilities.filter((f) => f.type === type && f.active);
+  return fs.length ? [Math.min(...fs.map((f) => f.open_hour)), Math.max(...fs.map((f) => f.close_hour))] : [6, 24];
+};
+/** الإعدادات كاملة مع تعديل بعضها (الخادم يحفظها معاً) */
+const settingsBody = (over = {}) => ({
+  orgName: S.settings.orgName, currency: S.settings.currency, publicBoard: S.settings.publicBoard === "on", teamPortal: S.settings.teamPortal === "on", ...over,
+});
+
 const FORMS = {
   request: () => ({
     title: tr("طلب حجز جديد", "New booking request"),
-    note: tr("كل جلسة طلبٌ مستقل. الموعد المطلوب تفضيل يراعيه المحرّك قدر الإمكان، وليس شرطاً.", "Each session is a separate request. The requested time is a preference the engine honours where possible, not a condition."),
+    note: tr("اختر أيام التدريب في الأسبوع والساعة المفضّلة لكل يوم. كل يوم مختار جلسةٌ مدتها ساعة وطلبٌ مستقل، والساعة تفضيل يراعيه المحرّك قدر الإمكان، وليست شرطاً.", "Choose the training days in the week and the preferred hour for each. Every chosen day is a one-hour session and a separate request; the hour is a preference the engine honours where possible, not a condition."),
     submit: tr("تسجيل الطلب", "Add request"), method: "POST", path: "/api/requests",
-    done: (s, b) => Number(b.count) > 1 ? tr(`سُجّلت ${b.count} طلبات. شغّل الجدولة لإدراجها في الجدول.`, `${b.count} requests added. Generate the schedule to include them.`) : tr("سُجّل طلب الحجز. شغّل الجدولة لإدراجه في الجدول.", "Request added. Generate the schedule to include it."),
+    done: (s, b) => b.sessions.length > 1 ? tr(`سُجّل ${count(b.sessions.length, "request")}. شغّل الجدولة لإدراجها في الجدول.`, `${count(b.sessions.length, "request")} added. Generate the schedule to include them.`) : tr("سُجّل طلب الحجز. شغّل الجدولة لإدراجه في الجدول.", "Request added. Generate the schedule to include it."),
     fields: `<label class="field full">${tr("الفريق", "Team")}${sel("teamId", S.teams.map((t) => [t.id, esc(t.name)]), ui.sched.team)}</label>
-      <label class="field">${tr("نوع المرفق", "Facility type")}${sel("facilityType", typeChoices())}</label>
-      <label class="field">${tr("عدد الجلسات في الأسبوع", "Sessions per week")}<input type="number" name="count" min="1" max="14" value="1" required></label>
-      <label class="field">${tr("اليوم المطلوب", "Requested day")}${sel("prefDay", [["", tr("بلا تفضيل", "No preference")], ...DAYS.map((d, i) => [i, d])], "")}</label>
-      <label class="field">${tr("الساعة المطلوبة", "Requested hour")}${sel("prefHour", hours(6, 23), 18)}</label>`,
+      <label class="field full">${tr("نوع المرفق", "Facility type")}${sel("facilityType", typeChoices()).replace("<select", `<select data-change="form-type"`)}</label>
+      <div class="field full"><span class="dp-legend">${tr("أيام التدريب والساعة المفضّلة", "Training days and preferred hour")}</span><div id="dp-wrap">${dayPicker(...typeHours(typeChoices()[0]?.[0]))}</div></div>`,
   }),
   team: (id) => {
     const t = id ? X.team.get(id) : {};
@@ -788,7 +824,9 @@ const FORMS = {
       fields: `<label class="field full">${tr("اسم المرفق", "Facility name")}<input name="name" value="${esc(f.name)}" required placeholder="${tr("مثال: الملعب الرئيسي", "e.g. Main pitch")}"></label>
         <label class="field full">${tr("النوع", "Type")}${sel("type", Object.entries(TYPES), f.type)}</label>
         <label class="field">${tr("يفتح الساعة", "Opens at")}${sel("openHour", hours(0, 23), f.open_hour)}</label>
-        <label class="field">${tr("يغلق الساعة", "Closes at")}${sel("closeHour", hours(1, 24), f.close_hour)}</label>`,
+        <label class="field">${tr("يغلق الساعة", "Closes at")}${sel("closeHour", hours(1, 24), f.close_hour)}</label>
+        <label class="field full">${tr(`رسم ساعة الاستخدام (${S.settings.currency})`, `Hourly rate (${S.settings.currency})`)}<input name="hourlyRate" type="number" min="0" step="any" dir="ltr" value="${Number(f.hourly_rate ?? 0)}">
+          <small class="muted">${tr("يُستخدم في تقرير الأثر المالي. اتركه 0 إن كان المرفق بلا رسم.", "Used in the financial impact report. Leave 0 if the facility is free of charge.")}</small></label>`,
     };
   },
   closure: (_id, ds) => {
@@ -948,8 +986,8 @@ const ACTIONS = {
   "accept-sub": async (b) => {
     const s = S.submissions.find((x) => x.id === Number(b.dataset.id));
     if (await ask(tr(`قبول طلب ${iso(s.team_name)}`, `Accept the request from ${iso(s.team_name)}`),
-      tr(`${s.team_exists ? "يُضاف إلى الفريق المسجّل بالاسم نفسه" : "يُسجَّل الفريق ببيانات اتصاله"}، وتُنشأ ${count(s.count, "request")} حجز. تدخل الجدول عند تشغيل الجدولة.`,
-        `${s.team_exists ? "It is added to the registered team with the same name" : "The team is registered with its contact details"}, and ${count(s.count, "request")} are created. They enter the schedule when you generate it.`),
+      tr(`${s.team_exists ? "يُضاف إلى الفريق المسجّل بالاسم نفسه" : "يُسجَّل الفريق ببيانات اتصاله"}، وتُنشأ ${count(s.sessions.length, "request")} حجز. تدخل الجدول عند تشغيل الجدولة.`,
+        `${s.team_exists ? "It is added to the registered team with the same name" : "The team is registered with its contact details"}, and ${count(s.sessions.length, "request")} are created. They enter the schedule when you generate it.`),
       tr("قبول", "Accept"), false))
       await act("POST", `/api/submissions/${s.id}/accept`, null, tr("قُبل الطلب. شغّل الجدولة لإدراجه في الجدول.", "Request accepted. Generate the schedule to include it."));
   },
@@ -983,13 +1021,17 @@ document.addEventListener("change", async (e) => {
   const k = e.target.dataset.change;
   if (k === "sched-team") { ui.sched.team = Number(e.target.value); render(); }
   else if (k === "req-type") { ui.req.type = e.target.value; renderRequestList(); }
+  else if (k === "form-type") { // نوع آخر = ساعات عمل أخرى؛ تبقى الأيام المختارة
+    const wrap = $("#dp-wrap"), picked = Object.fromEntries(pickedSessions(wrap).map((s) => [s.day, s.hour]));
+    wrap.innerHTML = dayPicker(...typeHours(e.target.value), 18, picked);
+  }
   else if (k === "public-board") {
     const on = e.target.checked;
-    await act("PUT", "/api/settings", { orgName: S.settings.orgName, publicBoard: on, teamPortal: S.settings.teamPortal === "on" }, on ? tr("فُعّلت لوحة العرض العامة", "Public board turned on") : tr("أُوقفت لوحة العرض العامة", "Public board turned off"));
+    await act("PUT", "/api/settings", settingsBody({ publicBoard: on }), on ? tr("فُعّلت لوحة العرض العامة", "Public board turned on") : tr("أُوقفت لوحة العرض العامة", "Public board turned off"));
   }
   else if (k === "team-portal") {
     const on = e.target.checked;
-    await act("PUT", "/api/settings", { orgName: S.settings.orgName, publicBoard: S.settings.publicBoard === "on", teamPortal: on }, on ? tr("فُعّلت بوابة الفرق", "Team portal turned on") : tr("أُوقفت بوابة الفرق", "Team portal turned off"));
+    await act("PUT", "/api/settings", settingsBody({ teamPortal: on }), on ? tr("فُعّلت بوابة الفرق", "Team portal turned on") : tr("أُوقفت بوابة الفرق", "Team portal turned off"));
   }
 });
 
@@ -1001,11 +1043,12 @@ document.addEventListener("submit", async (e) => {
   e.preventDefault();
   const form = e.target;
   const data = Object.fromEntries(new FormData(form));
-  if (form.id === "org-form") return act("PUT", "/api/settings", { orgName: data.orgName, publicBoard: S.settings.publicBoard === "on", teamPortal: S.settings.teamPortal === "on" }, tr("حُفظ اسم المؤسسة", "Organisation name saved"));
+  if (form.id === "org-form") return act("PUT", "/api/settings", settingsBody({ orgName: data.orgName, currency: data.currency }), tr("حُفظت بيانات المؤسسة", "Organisation details saved"));
   if (form.id === "password-form") { if (await act("PUT", "/api/password", data, tr("تغيّرت كلمة المرور", "Password changed"))) form.reset(); return; }
   if (!form.dataset.form) return;
   // نماذج النوافذ: الخطأ يظهر داخل النافذة نفسها
   const f = FORMS[form.dataset.form](form.dataset.id ? Number(form.dataset.id) : undefined, {});
+  if (form.querySelector(".dp")) data.sessions = pickedSessions(form); // الأيام المختارة: جلسة لكل يوم
   const error = form.querySelector(".form-error");
   const button = form.querySelector("button[value=ok]");
   button.disabled = true;

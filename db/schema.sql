@@ -9,8 +9,10 @@ CREATE TABLE IF NOT EXISTS facilities (
   open_hour   INTEGER NOT NULL CHECK (open_hour BETWEEN 0 AND 23),
   close_hour  INTEGER NOT NULL CHECK (close_hour BETWEEN 1 AND 24),
   active      BOOLEAN NOT NULL DEFAULT TRUE,   -- FALSE = خارج الخدمة
+  hourly_rate NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (hourly_rate >= 0),  -- رسم ساعة الاستخدام (0 = بلا رسم)
   CHECK (open_hour < close_hour)
 );
+ALTER TABLE facilities ADD COLUMN IF NOT EXISTS hourly_rate NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (hourly_rate >= 0);
 
 -- فترات الإغلاق: ساعات محددة لا يُحجز فيها المرفق (صيانة، مباراة رسمية، فعالية)
 CREATE TABLE IF NOT EXISTS closures (
@@ -119,15 +121,17 @@ CREATE TABLE IF NOT EXISTS submissions (
   coach          TEXT        NOT NULL,
   phone          TEXT        NOT NULL,
   facility_type  TEXT        NOT NULL,
-  count          INTEGER     NOT NULL CHECK (count BETWEEN 1 AND 7),
-  pref_day       INTEGER     CHECK (pref_day BETWEEN 0 AND 6),
-  pref_hour      INTEGER     CHECK (pref_hour BETWEEN 0 AND 23),
+  -- الجلسات كما قدّمها الفريق: [{"day":0,"hour":18}, ...]. الطلب الوارد وثيقة لم تُعتمد بعد،
+  -- فتُحفظ كما هي، وعند القبول تتحول كل جلسة إلى صف في جدول requests
+  sessions       JSONB       NOT NULL,
   note           TEXT,
   status         TEXT        NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'rejected')),
   reject_reason  TEXT,
   team_id        INTEGER     REFERENCES teams(id) ON DELETE SET NULL,   -- الفريق الذي رُبط به الطلب عند القبول
   decided_by     TEXT,
   decided_at     TIMESTAMPTZ,
-  created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
-  CHECK ((pref_day IS NULL) = (pref_hour IS NULL))
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- ترقية قاعدة بيانات أُنشئت بالصيغة الأولى (عدد جلسات ووقت مفضّل واحد)
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS sessions JSONB NOT NULL DEFAULT '[]';
+ALTER TABLE submissions DROP COLUMN IF EXISTS count, DROP COLUMN IF EXISTS pref_day, DROP COLUMN IF EXISTS pref_hour;

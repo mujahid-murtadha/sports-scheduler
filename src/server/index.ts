@@ -3,7 +3,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import { fileURLToPath } from "node:url";
 import { ensureDefaultAdmin, hashPassword, login, logout, requireUser, sessionCookie, verifyPassword } from "./auth.ts";
 import { initSchema, pool } from "./db.ts";
-import { id, InputError, int, optional, text } from "./http.ts";
+import { id, InputError, int, money, optional, sessionsOf, text } from "./http.ts";
 import { type Lang, message } from "./messages.ts";
 import { accept, portalInfo, rateLimit, reject, submit, track } from "./portal.ts";
 import {
@@ -37,8 +37,15 @@ const nameOf = async (table: "facilities" | "teams", rowId: unknown) =>
 
 // ---------- الدخول والخروج ----------
 app.post("/api/login", async (req, res) => {
-  const token = await login(text(req.body.username, "username"), text(req.body.password, "password"));
-  if (!token) throw new InputError("bad_login");
+  // عشر محاولات فاشلة كل ربع ساعة لاسم المستخدم من الجهاز نفسه، ثم يُوقف مؤقتاً: يمنع تخمين كلمة المرور
+  const username = text(req.body.username, "username");
+  const key = `login|${req.ip}|${username.toLowerCase()}`;
+  rateLimit(key, 10, 15 * 60 * 1000, false);
+  const token = await login(username, text(req.body.password, "password"));
+  if (!token) {
+    rateLimit(key, 10, 15 * 60 * 1000);
+    throw new InputError("bad_login");
+  }
   res.setHeader("Set-Cookie", sessionCookie(token, req.secure)).json({ ok: true });
 });
 
@@ -88,19 +95,19 @@ const facilityInput = (body: Request["body"]) => {
   const open = int(body.openHour, "open_hour", 0, 23);
   const close = int(body.closeHour, "close_hour", 1, 24);
   if (open >= close) throw new InputError("close_after_open");
-  return [text(body.name, "facility_name"), facilityType(body.type), open, close] as const;
+  return [text(body.name, "facility_name"), facilityType(body.type), open, close, money(body.hourlyRate, "hourly_rate")] as const;
 };
 
 app.post("/api/facilities", async (req, res) => {
   const values = facilityInput(req.body);
-  await pool.query("INSERT INTO facilities (name, type, open_hour, close_hour) VALUES ($1,$2,$3,$4)", [...values]);
+  await pool.query("INSERT INTO facilities (name, type, open_hour, close_hour, hourly_rate) VALUES ($1,$2,$3,$4,$5)", [...values]);
   await log(who(res), "facility_added", { name: values[0] });
   await sendState(res);
 });
 
 app.put("/api/facilities/:id", async (req, res) => {
   const values = facilityInput(req.body);
-  await pool.query("UPDATE facilities SET name = $1, type = $2, open_hour = $3, close_hour = $4 WHERE id = $5", [...values, id(req.params.id)]);
+  await pool.query("UPDATE facilities SET name = $1, type = $2, open_hour = $3, close_hour = $4, hourly_rate = $5 WHERE id = $6", [...values, id(req.params.id)]);
   await log(who(res), "facility_edited", { name: values[0] });
   await sendState(res);
 });
@@ -176,13 +183,11 @@ app.delete("/api/teams/:id", async (req, res) => {
 app.post("/api/requests", async (req, res) => {
   const teamId = id(req.body.teamId);
   const type = facilityType(req.body.facilityType);
-  const hasPref = req.body.prefDay !== null && req.body.prefDay !== undefined && req.body.prefDay !== "";
-  const day = hasPref ? int(req.body.prefDay, "pref_day", 0, 6) : null;
-  const hour = hasPref ? int(req.body.prefHour, "pref_hour", 0, 23) : null;
-  const count = req.body.count === undefined ? 1 : int(req.body.count, "count", 1, 14);
-  for (let i = 0; i < count; i++)
-    await pool.query("INSERT INTO requests (team_id, facility_type, pref_day, pref_hour) VALUES ($1,$2,$3,$4)", [teamId, type, day, hour]);
-  await log(who(res), "requests_added", { count, team: await nameOf("teams", teamId), type, day, hour });
+  // كل جلسة في الأسبوع طلبٌ مستقل بيومه وساعته المفضّلين
+  const sessions = sessionsOf(req.body.sessions);
+  for (const s of sessions)
+    await pool.query("INSERT INTO requests (team_id, facility_type, pref_day, pref_hour) VALUES ($1,$2,$3,$4)", [teamId, type, s.day, s.hour]);
+  await log(who(res), "requests_added", { count: sessions.length, team: await nameOf("teams", teamId), type, times: sessions.map((s) => [s.day, s.hour]) });
   await sendState(res);
 });
 
@@ -230,12 +235,13 @@ app.post("/api/schedule/run", async (_req, res) => {
 app.put("/api/settings", async (req, res) => {
   const values: [string, string][] = [
     ["orgName", text(req.body.orgName, "org_name")],
+    ["currency", text(req.body.currency ?? "", "currency").slice(0, 12)],
     ["publicBoard", req.body.publicBoard === true ? "on" : "off"],
     ["teamPortal", req.body.teamPortal === true ? "on" : "off"],
   ];
   for (const [key, value] of values)
     await pool.query("INSERT INTO settings (key, value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value = $2", [key, value]);
-  await log(who(res), "settings_updated", { board: values[1][1] === "on", portal: values[2][1] === "on" });
+  await log(who(res), "settings_updated", { board: values[2][1] === "on", portal: values[3][1] === "on" });
   await sendState(res);
 });
 

@@ -29,6 +29,9 @@ const ar: Dict = {
   phone_format: "رقم الهاتف غير صحيح: من 9 إلى 15 رقماً",
   submission_not_found: "لا يوجد طلب بهذا الرمز. تأكّد من كتابته كما ظهر لك.",
   already_decided: "بُتّ في هذا الطلب من قبل",
+  sessions_required: "اختر يوماً واحداً على الأقل للتدريب",
+  day_repeated: "لا يتكرر اليوم في الطلب الواحد",
+  hour_outside: "الساعة المختارة خارج ساعات عمل مرافق هذه الرياضة ({open}:00–{close}:00)",
   // أسباب رفض الموضع اليدوي
   "conflict.no_facility": "المرفق غير موجود أو خارج الخدمة",
   "conflict.type_mismatch": "نوع المرفق لا يطابق نوع الطلب",
@@ -44,6 +47,7 @@ const ar: Dict = {
   "label.count": "عدد الجلسات", "label.hour": "الساعة", "label.org_name": "اسم المؤسسة", "label.new_password": "كلمة المرور الجديدة",
   "label.current_password": "كلمة المرور الحالية", "label.full_name": "الاسم الكامل", "label.id": "المعرّف",
   "label.coach": "اسم المسؤول", "label.phone": "رقم الهاتف", "label.reject_reason": "سبب الرفض",
+  "label.hourly_rate": "رسم الساعة", "label.currency": "العملة",
 };
 
 const en: Dict = {
@@ -74,6 +78,9 @@ const en: Dict = {
   phone_format: "Invalid phone number: 9 to 15 digits",
   submission_not_found: "No request has this code. Check you typed it as it was shown.",
   already_decided: "This request has already been decided",
+  sessions_required: "Choose at least one training day",
+  day_repeated: "A day can't appear twice in one request",
+  hour_outside: "The chosen hour is outside the opening hours for this sport ({open}:00–{close}:00)",
   "conflict.no_facility": "the facility doesn't exist or is out of service",
   "conflict.type_mismatch": "the facility type doesn't match the request",
   "conflict.outside_hours": "the slot is outside the facility's hours",
@@ -87,6 +94,7 @@ const en: Dict = {
   "label.count": "Number of sessions", "label.hour": "Hour", "label.org_name": "Organisation name", "label.new_password": "New password",
   "label.current_password": "Current password", "label.full_name": "Full name", "label.id": "ID",
   "label.coach": "Contact name", "label.phone": "Phone number", "label.reject_reason": "Reason for declining",
+  "label.hourly_rate": "Hourly rate", "label.currency": "Currency",
 };
 
 export type Lang = "ar" | "en";

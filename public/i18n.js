@@ -59,6 +59,20 @@ function count(n, noun) {
   return `${n} ${n >= 3 && n <= 10 ? ar[2] : ar[3]}`;
 }
 
+// اختيار أيام التدريب (في نموذج الإدارة وبوابة الفرق): كل يوم مختار جلسةٌ واحدة لها ساعتها المفضّلة،
+// وكل جلسة تصبح طلب حجز مستقلاً. هكذا يطلب الفريق «السبت 18:00 والإثنين 19:00» كما يقولها فعلاً
+function dayPicker(fromHour, toHour, defaultHour = 18, picked = {}) {
+  const h = Math.min(Math.max(defaultHour, fromHour), toHour - 1);
+  const options = (sel) => Array.from({ length: toHour - fromHour }, (_, i) => fromHour + i)
+    .map((x) => `<option value="${x}" ${x === sel ? "selected" : ""}>${hourText(x)}</option>`).join("");
+  return `<div class="dp" role="group">${DAYS.map((d, i) => `<div class="dp-day">
+      <label><input type="checkbox" data-day="${i}" ${picked[i] !== undefined ? "checked" : ""}><span>${d}</span></label>
+      <select data-hour="${i}" aria-label="${tr(`ساعة ${d}`, `${d} hour`)}">${options(picked[i] ?? h)}</select></div>`).join("")}</div>`;
+}
+const pickedSessions = (root) => [...root.querySelectorAll(".dp [data-day]:checked")]
+  .map((c) => ({ day: Number(c.dataset.day), hour: Number(root.querySelector(`.dp [data-hour="${c.dataset.day}"]`).value) }));
+const sessionsText = (list) => (list ?? []).map((s) => `${DAYS[s.day]} ${hourText(s.hour)}`).join(tr("، ", ", "));
+
 // تفسير قرارات المحرّك: المحرّك يرسل رمز السبب ومعطياته، وهنا تُصاغ الجملة
 const REASONS = {
   matched: () => tr("لُبّي الوقت المفضّل", "Preferred time granted"),
@@ -95,7 +109,8 @@ const ACTIVITY = {
   team_edited: (p) => tr(`عدّل بيانات الفريق «${iso(p.name)}»`, `Edited team “${iso(p.name)}”`),
   team_deleted: (p) => tr(`حذف الفريق «${iso(p.name)}» وطلباته`, `Deleted team “${iso(p.name)}” and its requests`),
   requests_added: (p) => {
-    const when = p.day === null || p.day === undefined ? "" : tr(`، ${at(p)}`, `, ${at(p)}`);
+    const when = p.times ? `: ${sessionsText(p.times.map(([day, hour]) => ({ day, hour })))}`
+      : p.day === null || p.day === undefined ? "" : tr(`، ${at(p)}`, `, ${at(p)}`);
     return tr(`سجّل ${p.count === 1 ? "طلب حجز" : `${p.count} طلبات حجز`} للفريق «${iso(p.team)}» (${typeLabel(p.type)}${when})`,
       `Added ${p.count === 1 ? "a booking request" : `${p.count} booking requests`} for “${iso(p.team)}” (${typeLabel(p.type)}${when})`);
   },

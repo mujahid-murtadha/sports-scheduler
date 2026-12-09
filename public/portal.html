@@ -66,8 +66,8 @@
     <div class="top"><svg aria-hidden="true"><use href="icons.svg#brand"/></svg>
       <div><b id="org" data-en="Nasaq">نسق</b><small data-en="Team portal">بوابة الفرق</small></div>
       <button class="lang" type="button" onclick="setLang(LANG === 'en' ? 'ar' : 'en')" data-en="العربية" lang="en">English</button></div>
-    <h1 data-en="Book your team's training sessions">احجز جلسات تدريب فريقك</h1>
-    <p data-en="Send your request with your preferred time. The administration reviews it, then the scheduling engine gives every team a fair share of the facilities. Keep your code to follow your request and see your schedule.">أرسل طلبك بالوقت الذي يناسبك. تراجعه الإدارة، ثم يوزّع محرّك الجدولة المرافق على الفرق بعدل. احتفظ برمز طلبك لتتابعه وترى جدولك.</p>
+    <h1 data-en="Request weekly training times for your team">اطلب مواعيد تدريب أسبوعية لفريقك</h1>
+    <p data-en="For clubs, academies, schools, faculties and any group that trains regularly. Choose your days and the hour that suits you; the administration reviews your request, then the scheduling engine shares the facilities fairly among all teams. Keep your code to follow your request and see your schedule.">للأندية والأكاديميات والمدارس والكليات وأي مجموعة تتدرّب بانتظام. اختر أيامك والساعة التي تناسبك، فتراجع الإدارة طلبك، ثم يوزّع محرّك الجدولة المرافق على جميع الفرق بعدل. احتفظ برمز طلبك لتتابعه وترى جدولك.</p>
   </div></header>
 
   <main class="wrap"><div class="card">
@@ -116,10 +116,7 @@
 
     let info = null;
     const opt = (v, l, sel) => `<option value="${v}" ${sel ? "selected" : ""}>${l}</option>`;
-    function hourOptions(type) {
-      const t = info.types.find((x) => x.type === type) ?? info.types[0];
-      return Array.from({ length: t.close - t.open }, (_, i) => opt(t.open + i, hourText(t.open + i), t.open + i === Math.min(18, t.close - 1))).join("");
-    }
+    const hoursOf = (type) => { const t = info.types.find((x) => x.type === type) ?? info.types[0]; return [t.open, t.close]; };
 
     function renderForm() {
       if (!info.teamPortal || !info.types.length) {
@@ -127,27 +124,28 @@
         return;
       }
       $("#new-body").innerHTML = `
-        <p class="lead">${tr("كل جلسة مدتها ساعة. الوقت المفضّل رغبة يراعيها المحرّك قدر الإمكان، وقد يعطيك وقتاً قريباً منه إن كان مشغولاً.", "Each session is one hour. Your preferred time is a wish the engine honours where it can; if it is taken you may get a nearby time.")}</p>
+        <p class="lead">${tr("المواعيد ثابتة كل أسبوع طوال الموسم، وكل جلسة مدتها ساعة. الساعة التي تختارها رغبة يراعيها المحرّك قدر الإمكان، وقد يعطيك وقتاً قريباً منها إن كانت مشغولة. ولحجزٍ لمرة واحدة، كمباراة ودية، تواصل مع الإدارة مباشرة.", "Times repeat every week of the season, and each session is one hour. The hour you choose is a wish the engine honours where it can; if it is taken you may get a nearby time. For a one-off booking, such as a friendly match, contact the administration directly.")}</p>
         <form id="new-form"><div class="form-grid">
-          <label class="field full">${tr("اسم الفريق", "Team name")}<input name="teamName" required maxlength="80" placeholder="${tr("مثال: أكاديمية الرواد (ناشئون)", "e.g. Pioneers Academy (U16)")}"></label>
+          <label class="field full">${tr("اسم الفريق أو المجموعة", "Team or group name")}<input name="teamName" required maxlength="80" placeholder="${tr("مثال: أكاديمية الرواد (ناشئون)", "e.g. Pioneers Academy (U16)")}"></label>
           <label class="field">${tr("اسم المسؤول (المدرب)", "Contact (coach)")}<input name="coach" required maxlength="60"></label>
           <label class="field">${tr("رقم الهاتف", "Phone number")}<input name="phone" type="tel" dir="ltr" required placeholder="09XXXXXXXX"></label>
-          <label class="field">${tr("الرياضة", "Sport")}<select name="facilityType" id="sport">${info.types.map((t, i) => opt(t.type, typeLabel(t.type), i === 0)).join("")}</select></label>
-          <label class="field">${tr("عدد الجلسات في الأسبوع", "Sessions a week")}<select name="count">${[1, 2, 3, 4, 5, 6, 7].map((n) => opt(n, n, n === 2)).join("")}</select></label>
-          <label class="field">${tr("اليوم المفضّل", "Preferred day")}<select name="prefDay">${opt("", tr("بلا تفضيل", "No preference"), true)}${DAYS.map((d, i) => opt(i, d)).join("")}</select></label>
-          <label class="field">${tr("الساعة المفضّلة", "Preferred hour")}<select name="prefHour" id="hour">${hourOptions(info.types[0].type)}</select></label>
+          <label class="field full">${tr("الرياضة", "Sport")}<select name="facilityType" id="sport">${info.types.map((t, i) => opt(t.type, typeLabel(t.type), i === 0)).join("")}</select></label>
+          <div class="field full"><span class="dp-legend">${tr("أيام التدريب في الأسبوع، والساعة المفضّلة لكل يوم", "Training days in the week, and the preferred hour for each")}</span><div id="dp-wrap">${dayPicker(...hoursOf(info.types[0].type))}</div></div>
           <label class="field full">${tr("ملاحظات (اختياري)", "Notes (optional)")}<textarea name="note" rows="2" maxlength="300"></textarea></label>
           <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
         </div>
         <p id="new-error" class="form-error" role="alert" hidden></p>
         <div class="form-actions"><button class="btn">${tr("إرسال الطلب", "Send request")}</button></div></form>`;
-      $("#sport").onchange = (e) => ($("#hour").innerHTML = hourOptions(e.target.value));
+      $("#sport").onchange = (e) => { // رياضة أخرى = ساعات عمل أخرى؛ تبقى الأيام المختارة
+        const picked = Object.fromEntries(pickedSessions($("#dp-wrap")).map((s) => [s.day, s.hour]));
+        $("#dp-wrap").innerHTML = dayPicker(...hoursOf(e.target.value), 18, picked);
+      };
       $("#new-form").onsubmit = async (e) => {
         e.preventDefault();
         const err = $("#new-error"), btn = e.target.querySelector(".btn");
         err.hidden = true; btn.disabled = true;
         try {
-          const { code } = await post("/api/public/submissions", Object.fromEntries(new FormData(e.target)));
+          const { code } = await post("/api/public/submissions", { ...Object.fromEntries(new FormData(e.target)), sessions: pickedSessions(e.target) });
           $("#new-body").innerHTML = `<div class="done">${icon("check")}<h2>${tr("وصل طلبك", "Your request has arrived")}</h2>
             <p>${tr("هذا رمز طلبك. احتفظ به لتتابع حالته وترى جدولك بعد إصداره.", "This is your request code. Keep it to follow the request and see your schedule once it is out.")}</p>
             <div class="code">${esc(code)}</div>
@@ -169,8 +167,7 @@
       try {
         const s = await post(`/api/public/submissions/${encodeURIComponent(code.trim())}`);
         const [ic, cls, label, text] = STATUS[s.status];
-        const pref = s.prefDay === null ? tr("بلا تفضيل", "no preference") : `${DAYS[s.prefDay]} ${hourText(s.prefHour)}`;
-        let body = `<p>${esc(s.teamName)}: ${typeLabel(s.facilityType)}${tr("، ", ", ")}${count(s.count, "session")}${tr(" في الأسبوع، الوقت المفضّل: ", " a week, preferred time: ")}${pref}.</p>`;
+        let body = `<p>${esc(s.teamName)}: ${typeLabel(s.facilityType)}${tr("، ", ", ")}${count(s.requested.length, "session")}${tr(" في الأسبوع، الأوقات المفضّلة: ", " a week, preferred times: ")}${sessionsText(s.requested)}.</p>`;
         if (s.status === "pending") body += `<p>${text()}</p>`;
         if (s.status === "rejected") body += `<p>${tr("سبب الرفض", "Reason")}: <b>${esc(s.rejectReason)}</b></p>`;
         if (s.status === "accepted") {

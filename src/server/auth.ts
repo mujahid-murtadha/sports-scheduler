@@ -21,7 +21,7 @@ export async function ensureDefaultAdmin() {
   const { rowCount } = await pool.query("SELECT 1 FROM users LIMIT 1");
   if (!rowCount)
     await pool.query("INSERT INTO users (username, full_name, password_hash) VALUES ($1,$2,$3)", ["admin", "مدير النظام", hashPassword("admin123")]);
-  await pool.query("INSERT INTO settings (key, value) VALUES ('orgName', 'المركز الرياضي'), ('publicBoard', 'off') ON CONFLICT (key) DO NOTHING");
+  await pool.query("INSERT INTO settings (key, value) VALUES ('orgName', 'المركز الرياضي'), ('currency', 'ج.س'), ('publicBoard', 'off') ON CONFLICT (key) DO NOTHING");
 }
 
 export async function login(username: string, password: string): Promise<string | null> {

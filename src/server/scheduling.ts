@@ -37,7 +37,7 @@ export async function loadState() {
   return {
     facilities, closures, teams, requests, assignments, unscheduled, runs, users, activity, submissions,
     lastRun: runs[0] ?? null,
-    settings: { orgName: "", publicBoard: "off", teamPortal: "off", ...Object.fromEntries(settings.map((r) => [r.key, r.value])) },
+    settings: { orgName: "", currency: "ج.س", publicBoard: "off", teamPortal: "off", ...Object.fromEntries(settings.map((r) => [r.key, r.value])) },
   };
 }
 type State = Awaited<ReturnType<typeof loadState>>;
@@ -86,8 +86,12 @@ export async function runScheduler(username: string) {
     const old = previous.get(a.requestId);
     return old && (old.facilityId !== a.facilityId || old.day !== a.day || old.hour !== a.hour);
   }).length;
-  const metrics = computeMetrics(problem, schedule);
-  const baseline = computeMetrics(problem, scheduleFcfs(problem));
+  // الأثر المالي: قيمة الساعات المحجوزة برسم ساعة كل مرفق، للجدولين على البيانات نفسها
+  const rate = new Map(state.facilities.map((f) => [String(f.id), Number(f.hourly_rate)]));
+  const revenue = (s: { assignments: SlotValue[] }) => s.assignments.reduce((sum, a) => sum + (rate.get(a.facilityId) ?? 0), 0);
+  const fcfs = scheduleFcfs(problem);
+  const metrics = { ...computeMetrics(problem, schedule), revenue: revenue(schedule) };
+  const baseline = { ...computeMetrics(problem, fcfs), revenue: revenue(fcfs) };
 
   const client = await pool.connect();
   try {
@@ -186,6 +190,9 @@ export async function clearData() {
   await pool.query("TRUNCATE facilities, closures, teams, requests, assignments, unscheduled, runs, submissions RESTART IDENTITY CASCADE");
 }
 
+// رسم ساعة افتراضي لكل مرفق في البيانات التجريبية (بالترتيب نفسه)، لإظهار الأثر المالي
+const DEMO_RATES = [20_000, 15_000, 10_000, 10_000];
+
 // بيانات اتصال افتراضية للبيانات التجريبية
 const COACHES = [
   "عمر الطيب", "خالد عبد الرحيم", "مصطفى إدريس", "ياسر محجوب", "هشام النور", "طارق بابكر", "معتز الأمين",
@@ -216,8 +223,8 @@ export async function seedReferenceScenario(lang: "ar" | "en" = "ar") {
     await client.query("BEGIN");
     await client.query("TRUNCATE facilities, closures, teams, requests, assignments, unscheduled, runs, submissions RESTART IDENTITY CASCADE");
     for (const [i, f] of scenario.facilities.entries())
-      await client.query("INSERT INTO facilities (name, type, open_hour, close_hour) VALUES ($1,$2,$3,$4)", [
-        lang === "en" ? EN_FACILITIES[i] : f.name, f.type, f.openHour, f.closeHour,
+      await client.query("INSERT INTO facilities (name, type, open_hour, close_hour, hourly_rate) VALUES ($1,$2,$3,$4,$5)", [
+        lang === "en" ? EN_FACILITIES[i] : f.name, f.type, f.openHour, f.closeHour, DEMO_RATES[i],
       ]);
     const teamId = new Map<string, number>();
     for (const [i, t] of scenario.teams.entries()) {
