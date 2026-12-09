@@ -61,6 +61,11 @@ const sessionsOn = (f) => S.assignments.filter((a) => a.facility_id === f.id).le
 const money = (x) => `<span class="num">${new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 }).format(x)}</span> ${esc(S.settings.currency)}`;
 const teamColor = (teamId) => `var(--${X.teamType.get(teamId) ?? "football"})`;
 const prefText = (r) => (r.pref_day === null ? tr("بلا تفضيل", "No preference") : `${DAYS[r.pref_day]} <span class="num">${hourText(r.pref_hour)}</span>`);
+// رسم المرفق: الملعب الثاني من النوع نفسه يأخذ رسم ملعب التدريب
+const artFor = (f) => {
+  const nth = S.facilities.filter((x) => x.type === f.type && x.id < f.id).length;
+  return f.type === "football" && nth % 2 === 1 ? "football-2" : kind(f.type);
+};
 
 function statusOf(r) {
   const a = X.asg.get(r.id);
@@ -499,26 +504,24 @@ function facilities() {
     <button class="btn-quiet" data-action="form" data-form="closure" ${S.facilities.length ? "" : "disabled"}>${icon("cone")}${tr("إغلاق فترة", "Close a period")}</button>
     <button class="btn" data-action="form" data-form="facility">${icon("plus")}${tr("تسجيل مرفق", "Add facility")}</button></div>`;
   if (!S.facilities.length) return head + noFacilities();
-  // جدول المرافق: سطر لكل مرفق، كبقية صفحات البيانات
-  const rows = S.facilities.map((f) => {
+  const cards = S.facilities.map((f) => {
     const n = sessionsOn(f), c = capacity(f);
     const closures = S.closures.filter((x) => x.facility_id === f.id).length;
-    return `<tr class="${f.active ? "" : "row-off"}">
-      <td><div class="fac-cell"><svg class="court" viewBox="0 0 120 80" style="color:var(--${kind(f.type)})" aria-hidden="true"><use href="icons.svg#court-${kind(f.type)}"/></svg>
-        <div><strong>${nm(f.name)}</strong><small>${typeLabel(f.type)}${closures ? `${tr("، ", ", ")}${count(closures, "closure")}` : ""}</small></div></div></td>
-      <td>${span(f.open_hour, f.close_hour)}</td>
-      <td>${Number(f.hourly_rate) ? money(Number(f.hourly_rate)) : `<span class="muted">${tr("بلا رسم", "No fee")}</span>`}</td>
-      <td><div class="ratio"><div class="meter" style="--c:var(--primary)"><i style="width:${c ? Math.min(100, (n / c) * 100) : 0}%"></i></div><span class="num">${n}/${c}</span></div></td>
-      <td><span class="tag ${f.active ? "ok" : "off"}">${f.active ? tr("في الخدمة", "In service") : tr("خارج الخدمة", "Out of service")}</span></td>
-      <td class="actions">
-        <button class="btn-ghost" data-action="form" data-form="facility" data-id="${f.id}" title="${tr("تعديل", "Edit")}" aria-label="${tr("تعديل", "Edit")}">${icon("edit", "i-sm")}</button>
-        <button class="btn-ghost" data-action="toggle-facility" data-id="${f.id}" data-active="${!f.active}" title="${f.active ? tr("إخراج من الخدمة", "Take out of service") : tr("إعادة إلى الخدمة", "Return to service")}" aria-label="${f.active ? tr("إخراج من الخدمة", "Take out of service") : tr("إعادة إلى الخدمة", "Return to service")}">${icon("power", "i-sm")}</button>
-        <button class="btn-ghost danger" data-action="delete-facility" data-id="${f.id}" title="${tr("حذف", "Delete")}" aria-label="${esc(tr(`حذف ${iso(f.name)}`, `Delete ${iso(f.name)}`))}">${icon("trash", "i-sm")}</button>
-      </td></tr>`;
+    return `<article class="panel fac-card ${f.active ? "" : "off"}">
+      <div class="art"><img src="art/${artFor(f)}.svg" alt="" loading="lazy"><span class="tag ${f.active ? "ok" : "off"}">${f.active ? tr("في الخدمة", "In service") : tr("خارج الخدمة", "Out of service")}</span></div>
+      <div class="info"><h3>${nm(f.name)}</h3>
+        <div class="facts"><span>${typeLabel(f.type)}</span><span>${icon("clock")}${span(f.open_hour, f.close_hour)}</span>${closures ? `<span>${icon("cone")}${count(closures, "closure")}</span>` : ""}${Number(f.hourly_rate) ? `<span>${money(Number(f.hourly_rate))} / ${tr("ساعة", "hour")}</span>` : ""}</div></div>
+      <div class="occ">${tr("إشغال الأسبوع", "Weekly occupancy")} <b class="num">${n}/${c}</b><div class="meter" style="--c:var(--${kind(f.type)})"><i style="width:${c ? Math.min(100, (n / c) * 100) : 0}%"></i></div></div>
+      <div class="foot">
+        <button class="btn-ghost" data-action="form" data-form="facility" data-id="${f.id}">${icon("edit", "i-sm")}${tr("تعديل", "Edit")}</button>
+        <button class="btn-ghost" data-action="toggle-facility" data-id="${f.id}" data-active="${!f.active}">${icon("power", "i-sm")}${f.active ? tr("إخراج من الخدمة", "Take out of service") : tr("إعادة إلى الخدمة", "Return to service")}</button>
+        <span style="flex:1"></span>
+        <button class="btn-ghost danger" data-action="delete-facility" data-id="${f.id}" aria-label="${esc(tr(`حذف ${iso(f.name)}`, `Delete ${iso(f.name)}`))}">${icon("trash", "i-sm")}</button>
+      </div></article>`;
   }).join("");
   const closureRows = S.closures.map((c) => `<tr><td>${nm(X.fac.get(c.facility_id)?.name)}</td><td>${DAYS[c.day]}</td><td>${span(c.from_hour, c.to_hour)}</td><td>${nm(c.reason)}</td>
     <td class="actions"><button class="btn-ghost danger" data-action="delete-closure" data-id="${c.id}">${tr("إلغاء الإغلاق", "Remove closure")}</button></td></tr>`).join("");
-  return head + `<div class="panel table-wrap"><table class="list"><thead><tr><th>${tr("المرفق", "Facility")}</th><th>${tr("ساعات العمل", "Opening hours")}</th><th>${tr("رسم الساعة", "Hourly rate")}</th><th>${tr("إشغال الأسبوع", "Weekly occupancy")}</th><th>${tr("الحالة", "Status")}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+  return head + `<div class="fac-grid">${cards}</div>
     <section class="panel" style="margin-top:22px">
       <div class="panel-head"><h2>${tr("فترات الإغلاق", "Closures")}</h2><span class="muted">${tr("ساعات لا يُحجز فيها المرفق، تتكرر كل أسبوع حتى تُلغى", "Hours a facility can't be booked; they repeat every week until removed")}</span></div>
       <div class="panel-body" style="padding:12px 0 0">${S.closures.length
