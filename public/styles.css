@@ -559,7 +559,7 @@ dialog.confirm { width: min(420px, calc(100vw - 32px)); }
   .summary.fin > div + div { border-inline-start: 0; border-top: 1px solid var(--line); }
 }
 @media (max-width: 900px) {
-  .app { grid-template-columns: 1fr; }
+  .app, [dir="ltr"] .app { grid-template-columns: 1fr; background: none; }
   .sidebar { position: fixed; inset-block: 0; inset-inline-start: 0; width: 268px; z-index: 40; transform: translateX(100%); transition: transform 0.22s ease; }
   .app.nav-open .sidebar { transform: none; }
   .menu-btn { display: inline-grid; }
@@ -596,6 +596,8 @@ dialog.confirm { width: min(420px, calc(100vw - 32px)); }
   .heat th { font-size: 10.5px; }
   .heat th[scope="row"] { width: 38px; font-size: 11px; }
   .heat td { height: 32px; font-size: 11px; }
+  /* عنوان اللوحة في سطر، وشرحه تحته */
+  .panel-head .muted { flex-basis: 100%; order: 3; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }

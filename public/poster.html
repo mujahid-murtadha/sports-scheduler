@@ -29,6 +29,11 @@
     .foot { padding: 6mm 18mm 10mm; font-size: 13px; color: #6A7F73; text-align: center; border-top: 1px solid #E1E8E3; }
     .bar { display: flex; gap: 10px; }
     .off { padding: 60px; text-align: center; font-size: 18px; }
+    /* على شاشة الهاتف تُصغَّر الورقة كلها لتظهر كاملة بعرضها */
+    @media screen and (max-width: 840px) { .sheet { zoom: .75; } }
+    @media screen and (max-width: 620px) { .sheet { zoom: .55; } }
+    @media screen and (max-width: 460px) { .sheet { zoom: .45; } }
+    @media screen and (max-width: 380px) { .sheet { zoom: .41; } }
     @media print { body { background: none; padding: 0; } .sheet { box-shadow: none; } .bar { display: none; } }
   </style>
 </head>
