@@ -4,7 +4,7 @@
 
 // ======================= (1) أدوات =======================
 const PAGES = {
-  dashboard: tr("لوحة المتابعة", "Dashboard"), schedule: tr("الجدول", "Schedule"), requests: tr("طلبات الحجز", "Booking requests"),
+  dashboard: tr("لوحة المتابعة", "Dashboard"), schedule: tr("الجدول", "Schedule"), requests: tr("طلبات الحجز", "Booking requests"), inbox: tr("الطلبات الواردة", "Incoming requests"),
   teams: tr("الفرق", "Teams"), facilities: tr("المرافق", "Facilities"), reports: tr("التقارير", "Reports"),
   activity: tr("سجل النشاط", "Activity log"), settings: tr("الإعدادات", "Settings"),
 };
@@ -160,6 +160,9 @@ function render() {
   const waiting = S.requests.filter((r) => !X.asg.has(r.id)).length;
   $("#nav-count").hidden = waiting === 0;
   $("#nav-count").textContent = waiting;
+  const incoming = S.submissions.filter((s) => s.status === "pending").length;
+  $("#inbox-count").hidden = incoming === 0;
+  $("#inbox-count").textContent = incoming;
   $("#run-dot").hidden = !st.any;
   const parts = [];
   if (st.pending) parts.push(`${tr("طلبات لم تدخل الجدول بعد", "Requests not yet in the schedule")}: <b class="num">${st.pending}</b>`);
@@ -430,6 +433,46 @@ function renderRequestList() {
       : emptyState("volleyball", tr("لا توجد طلبات حجز", "No booking requests"), tr("سجّل طلبات الفرق بأوقاتها المفضّلة، ثم شغّل الجدولة.", "Add the teams' requests with their preferred times, then generate the schedule."), `<button class="btn" data-action="form" data-form="request">${icon("plus")}${tr("طلب حجز جديد", "New request")}</button>`);
 }
 
+// ---------- الطلبات الواردة من بوابة الفرق ----------
+const portalUrl = () => `${location.origin}/portal.html`;
+function inbox() {
+  const on = S.settings.teamPortal === "on";
+  const pending = S.submissions.filter((s) => s.status === "pending");
+  const decided = S.submissions.filter((s) => s.status !== "pending");
+  const head = `<div class="panel portal-note"><div class="panel-body">${icon("inbox")}<div class="grow">
+      <strong>${on ? tr("بوابة الفرق مفعّلة", "The team portal is on") : tr("بوابة الفرق متوقفة", "The team portal is off")}</strong>
+      <p class="muted small">${on
+        ? tr("تقدّم الفرق طلباتها من الرابط أدناه وتتابعها برمز. الطلب لا يدخل الجدول حتى تقبله هنا.", "Teams submit requests at the link below and follow them with a code. A request enters the schedule only after you accept it here.")
+        : tr("فعّلها من الإعدادات لتستقبل طلبات الفرق مباشرة بدل الهاتف.", "Turn it on in Settings to take teams' requests directly instead of by phone.")}</p>
+      ${on ? `<div class="board-link">${icon("external")}<code>${esc(portalUrl())}</code><a class="btn-quiet" href="/portal.html" target="_blank" rel="noopener">${tr("فتح", "Open")}</a></div>` : ""}
+    </div>${on ? "" : `<a class="btn-quiet" href="#settings">${tr("الإعدادات", "Settings")}</a>`}</div></div>`;
+  const card = (s) => {
+    const pref = s.pref_day === null ? tr("بلا تفضيل", "No preference") : `${DAYS[s.pref_day]} <span class="num">${hourText(s.pref_hour)}</span>`;
+    const state = s.status === "pending"
+      ? `<span class="tag ${s.team_exists ? "ok" : "new"}">${s.team_exists ? tr("فريق مسجّل", "Registered team") : tr("فريق جديد", "New team")}</span>`
+      : s.status === "accepted" ? `<span class="tag ok">${tr("مقبول", "Accepted")}</span>` : `<span class="tag no">${tr("مرفوض", "Declined")}</span>`;
+    const actions = s.status === "pending"
+      ? `<div class="sub-actions"><button class="btn" data-action="accept-sub" data-id="${s.id}">${icon("check", "i-sm")}${tr("قبول", "Accept")}</button>
+         <button class="btn-quiet" data-action="form" data-form="reject" data-id="${s.id}">${tr("رفض", "Decline")}</button></div>`
+      : `<p class="muted small">${s.status === "rejected" ? `${tr("السبب", "Reason")}: ${esc(s.reject_reason)} · ` : ""}${nm(S.users.find((u) => u.username === s.decided_by)?.full_name ?? s.decided_by)}${tr("، ", ", ")}${dateTime(s.decided_at)}</p>`;
+    return `<article class="sub ${s.status}">
+      <div class="sub-top"><div class="team-cell"><span class="team-dot" style="--c:var(--${kind(s.facility_type)})">${initial(s.team_name)}</span><strong>${nm(s.team_name)}</strong></div>${state}</div>
+      <dl class="sub-facts">
+        <div><dt>${tr("الرياضة", "Sport")}</dt><dd>${typeLabel(s.facility_type)}</dd></div>
+        <div><dt>${tr("الجلسات في الأسبوع", "Sessions a week")}</dt><dd class="num">${s.count}</dd></div>
+        <div><dt>${tr("الموعد المفضّل", "Preferred time")}</dt><dd>${pref}</dd></div>
+        <div><dt>${tr("المسؤول", "Contact")}</dt><dd>${esc(s.coach)}<br><a class="phone num" style="white-space:nowrap" href="tel:${esc(s.phone)}">${esc(phoneText(s.phone))}</a></dd></div>
+      </dl>
+      ${s.note ? `<p class="sub-note">${esc(s.note)}</p>` : ""}
+      <div class="sub-foot"><span class="muted small">${tr("الرمز", "Code")} <span class="ltr num">${esc(s.code)}</span> · ${dateTime(s.created_at)}</span>${actions}</div>
+    </article>`;
+  };
+  const list = pending.length ? `<div class="subs">${pending.map(card).join("")}</div>`
+    : emptyState("handball", tr("لا توجد طلبات بانتظار المراجعة", "No requests waiting for review"), tr("تظهر هنا الطلبات التي تقدّمها الفرق من البوابة.", "Requests that teams submit through the portal appear here."));
+  return head + `<h2 class="section-h">${tr("بانتظار المراجعة", "Waiting for review")} <span class="num muted">${pending.length}</span></h2>` + list
+    + (decided.length ? `<h2 class="section-h">${tr("آخر ما بُتّ فيه", "Recently decided")}</h2><div class="subs">${decided.map(card).join("")}</div>` : "");
+}
+
 // ---------- الفرق ----------
 function teams() {
   const head = `<div class="toolbar"><span class="muted">${tr("عدد الفرق", "Teams")}: <span class="num">${S.teams.length}</span></span><span class="grow"></span>
@@ -581,6 +624,12 @@ function settings() {
       ${on ? `<div class="board-link">${icon("screen")}<code>${esc(boardUrl)}</code><a class="btn-quiet" href="/board.html" target="_blank" rel="noopener">${icon("external", "i-sm")}${tr("فتح", "Open")}</a></div>` : ""}
     </div></section>
 
+    <section class="panel"><div class="panel-head"><h2>${tr("بوابة الفرق", "Team portal")}</h2></div><div class="panel-body">
+      <p class="muted" style="margin:0 0 14px">${tr("صفحة عامة تقدّم منها الفرق طلبات الحجز بنفسها وتتابعها برمز، ثم ترى جدولها بعد إصداره. لا يدخل أي طلب الجدول قبل أن تقبله الإدارة من «الطلبات الواردة».", "A public page where teams submit booking requests themselves, follow them with a code, and see their schedule once it is out. No request enters the schedule before you accept it under “Incoming requests”.")}</p>
+      <label class="switch"><input type="checkbox" data-change="team-portal" ${S.settings.teamPortal === "on" ? "checked" : ""}><span class="track"></span>${S.settings.teamPortal === "on" ? tr("مفعّلة", "On") : tr("متوقفة", "Off")}</label>
+      ${S.settings.teamPortal === "on" ? `<div class="board-link">${icon("external")}<code>${esc(portalUrl())}</code><a class="btn-quiet" href="/portal.html" target="_blank" rel="noopener">${icon("external", "i-sm")}${tr("فتح", "Open")}</a></div>` : ""}
+    </div></section>
+
     <section class="panel wide"><div class="panel-head"><h2>${tr("المستخدمون", "Users")}</h2><button class="btn-quiet" data-action="form" data-form="user">${icon("plus")}${tr("إضافة مستخدم", "Add user")}</button></div>
       <div class="panel-body table-wrap" style="padding:12px 0 0"><table class="list"><thead><tr><th>${tr("الاسم", "Name")}</th><th>${tr("اسم الدخول", "Username")}</th><th>${tr("تاريخ الإضافة", "Added")}</th><th></th></tr></thead><tbody>${users}</tbody></table></div></section>
 
@@ -597,7 +646,7 @@ function settings() {
   </div>`;
 }
 
-const VIEWS = { dashboard, schedule, requests, teams, facilities, reports, activity, settings };
+const VIEWS = { dashboard, schedule, requests, inbox, teams, facilities, reports, activity, settings };
 
 // ======================= (4) اللوح الجانبي =======================
 function openDrawer(d) {
@@ -758,6 +807,16 @@ const FORMS = {
           <datalist id="closure-reasons">${CLOSURE_REASONS.map((r) => `<option value="${r}">`).join("")}</datalist></label>`,
     };
   },
+  reject: (id) => {
+    const s = S.submissions.find((x) => x.id === id);
+    return {
+      title: tr(`رفض طلب ${iso(s.team_name)}`, `Decline the request from ${iso(s.team_name)}`),
+      note: tr("يظهر السبب للفريق عندما يتابع طلبه برمزه.", "The team sees the reason when it follows its request with its code."),
+      submit: tr("رفض الطلب", "Decline request"), method: "POST", path: `/api/submissions/${id}/reject`, done: tr("رُفض الطلب", "Request declined"),
+      fields: `<label class="field full">${tr("سبب الرفض", "Reason")}<input name="reason" list="reject-reasons" required maxlength="200">
+        <datalist id="reject-reasons">${tr(["لا يوجد مرفق مناسب لهذه الرياضة", "اكتمل التسجيل لهذا الموسم", "بيانات الاتصال غير صحيحة", "طلب مكرر"], ["No suitable facility for this sport", "Registration for this season is full", "Contact details are incorrect", "Duplicate request"]).map((r) => `<option value="${r}">`).join("")}</datalist></label>`,
+    };
+  },
   user: () => ({
     title: tr("إضافة مستخدم", "Add user"), note: tr("للمستخدم صلاحية الإدارة كاملة، وتُسجَّل عملياته في سجل النشاط باسمه.", "Users have full admin rights, and their operations are recorded in the activity log under their name."),
     submit: tr("إضافة المستخدم", "Add user"), method: "POST", path: "/api/users", done: tr("أُضيف المستخدم", "User added"),
@@ -886,6 +945,14 @@ const ACTIONS = {
     if (await ask(tr(`حذف ${iso(t.name)}`, `Delete ${iso(t.name)}`), tr(`يُحذف الفريق مع طلباته (${n}) وحجوزاته نهائياً.`, `The team is deleted permanently with its requests (${n}) and bookings.`), tr("حذف الفريق", "Delete team")))
       await act("DELETE", `/api/teams/${t.id}`, null, tr("حُذف الفريق", "Team deleted"));
   },
+  "accept-sub": async (b) => {
+    const s = S.submissions.find((x) => x.id === Number(b.dataset.id));
+    if (await ask(tr(`قبول طلب ${iso(s.team_name)}`, `Accept the request from ${iso(s.team_name)}`),
+      tr(`${s.team_exists ? "يُضاف إلى الفريق المسجّل بالاسم نفسه" : "يُسجَّل الفريق ببيانات اتصاله"}، وتُنشأ ${count(s.count, "request")} حجز. تدخل الجدول عند تشغيل الجدولة.`,
+        `${s.team_exists ? "It is added to the registered team with the same name" : "The team is registered with its contact details"}, and ${count(s.count, "request")} are created. They enter the schedule when you generate it.`),
+      tr("قبول", "Accept"), false))
+      await act("POST", `/api/submissions/${s.id}/accept`, null, tr("قُبل الطلب. شغّل الجدولة لإدراجه في الجدول.", "Request accepted. Generate the schedule to include it."));
+  },
   "delete-closure": (b) => act("DELETE", `/api/closures/${b.dataset.id}`, null, tr("أُلغيت فترة الإغلاق", "Closure removed")),
   "delete-user": async (b) => {
     const u = S.users.find((x) => x.id === Number(b.dataset.id));
@@ -918,7 +985,11 @@ document.addEventListener("change", async (e) => {
   else if (k === "req-type") { ui.req.type = e.target.value; renderRequestList(); }
   else if (k === "public-board") {
     const on = e.target.checked;
-    await act("PUT", "/api/settings", { orgName: S.settings.orgName, publicBoard: on }, on ? tr("فُعّلت لوحة العرض العامة", "Public board turned on") : tr("أُوقفت لوحة العرض العامة", "Public board turned off"));
+    await act("PUT", "/api/settings", { orgName: S.settings.orgName, publicBoard: on, teamPortal: S.settings.teamPortal === "on" }, on ? tr("فُعّلت لوحة العرض العامة", "Public board turned on") : tr("أُوقفت لوحة العرض العامة", "Public board turned off"));
+  }
+  else if (k === "team-portal") {
+    const on = e.target.checked;
+    await act("PUT", "/api/settings", { orgName: S.settings.orgName, publicBoard: S.settings.publicBoard === "on", teamPortal: on }, on ? tr("فُعّلت بوابة الفرق", "Team portal turned on") : tr("أُوقفت بوابة الفرق", "Team portal turned off"));
   }
 });
 
@@ -930,7 +1001,7 @@ document.addEventListener("submit", async (e) => {
   e.preventDefault();
   const form = e.target;
   const data = Object.fromEntries(new FormData(form));
-  if (form.id === "org-form") return act("PUT", "/api/settings", { orgName: data.orgName, publicBoard: S.settings.publicBoard === "on" }, tr("حُفظ اسم المؤسسة", "Organisation name saved"));
+  if (form.id === "org-form") return act("PUT", "/api/settings", { orgName: data.orgName, publicBoard: S.settings.publicBoard === "on", teamPortal: S.settings.teamPortal === "on" }, tr("حُفظ اسم المؤسسة", "Organisation name saved"));
   if (form.id === "password-form") { if (await act("PUT", "/api/password", data, tr("تغيّرت كلمة المرور", "Password changed"))) form.reset(); return; }
   if (!form.dataset.form) return;
   // نماذج النوافذ: الخطأ يظهر داخل النافذة نفسها

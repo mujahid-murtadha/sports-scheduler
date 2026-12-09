@@ -427,7 +427,8 @@ table.grid { border-collapse: separate; border-spacing: 0; width: 100%; min-widt
 /* ===== الإعدادات وسجل النشاط ===== */
 .settings { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .settings .wide { grid-column: 1 / -1; }
-.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.form-grid input, .form-grid select, .form-grid textarea { width: 100%; min-width: 0; box-sizing: border-box; }
 .form-grid .full { grid-column: 1 / -1; }
 .form-actions { display: flex; gap: 10px; margin-top: 18px; }
 .form-error { color: var(--red); background: var(--red-tint); border-radius: var(--r); padding: 8px 12px; font-size: 14px; margin: 14px 0 0; }
@@ -506,6 +507,24 @@ dialog.confirm { width: min(420px, calc(100vw - 32px)); }
 
 .print-head { display: none; }
 
+/* ===== الطلبات الواردة من بوابة الفرق ===== */
+.portal-note .panel-body { display: flex; align-items: flex-start; gap: 14px; }
+.portal-note .panel-body > .i { width: 26px; height: 26px; color: var(--primary); flex: none; margin-top: 2px; }
+.portal-note .grow { flex: 1; min-width: 0; }
+.portal-note p { margin: 4px 0 0; }
+.section-h { font-size: 16px; margin: 24px 0 12px; display: flex; gap: 8px; align-items: baseline; }
+.subs { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+.sub { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.sub.pending { border-inline-start: 3px solid var(--accent); }
+.sub-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sub-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 0; }
+.sub-facts dt { font-size: 12.5px; color: var(--ink-2); }
+.sub-facts dd { margin: 2px 0 0; font-weight: 500; }
+.sub-note { margin: 0; padding: 8px 12px; border-radius: var(--r-sm); background: var(--surface-2); font-size: 14px; color: var(--ink-2); }
+.sub-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--line-soft); padding-top: 12px; }
+.sub-foot p { margin: 0; }
+.sub-actions { display: flex; gap: 8px; }
+
 /* ===== الشاشات الصغيرة ===== */
 @media (max-width: 1180px) {
   .dash, .two, .settings { grid-template-columns: minmax(0, 1fr); }
@@ -541,6 +560,7 @@ dialog.confirm { width: min(420px, calc(100vw - 32px)); }
   .btn-run span { display: none; }
   .tool { min-width: 36px; height: 36px; padding: 0 9px; }
   .form-grid { grid-template-columns: 1fr; }
+  .subs { grid-template-columns: minmax(0, 1fr); }
   .board { max-height: none; }
   /* الجداول: سطر واحد لكل خلية، والجدول يُمرَّر أفقياً بدل أن تتكسّر الأسماء والأرقام */
   .list td { white-space: nowrap; }

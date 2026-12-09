@@ -16,7 +16,7 @@ export async function log(username: string, action: string, params: Record<strin
 
 export async function loadState() {
   const q = (sql: string) => pool.query(sql).then((r) => r.rows);
-  const [facilities, closures, teams, requests, assignments, unscheduled, runs, settings, users, activity] = await Promise.all([
+  const [facilities, closures, teams, requests, assignments, unscheduled, runs, settings, users, activity, submissions] = await Promise.all([
     q("SELECT * FROM facilities ORDER BY id"),
     q("SELECT * FROM closures ORDER BY day, from_hour"),
     q("SELECT * FROM teams ORDER BY id"),
@@ -29,11 +29,15 @@ export async function loadState() {
     q("SELECT key, value FROM settings"),
     q("SELECT id, username, full_name, created_at FROM users ORDER BY id"),
     q("SELECT * FROM activity ORDER BY id DESC LIMIT 80"),
+    // الطلبات الواردة: كل المعلّقة، وآخر ما بُتّ فيه
+    q(`SELECT s.*, EXISTS (SELECT 1 FROM teams t WHERE t.name = s.team_name) AS team_exists FROM submissions s
+       WHERE s.status = 'pending' OR s.id IN (SELECT id FROM submissions WHERE status <> 'pending' ORDER BY decided_at DESC LIMIT 30)
+       ORDER BY s.status <> 'pending', s.id`),
   ]);
   return {
-    facilities, closures, teams, requests, assignments, unscheduled, runs, users, activity,
+    facilities, closures, teams, requests, assignments, unscheduled, runs, users, activity, submissions,
     lastRun: runs[0] ?? null,
-    settings: { orgName: "", publicBoard: "off", ...Object.fromEntries(settings.map((r) => [r.key, r.value])) },
+    settings: { orgName: "", publicBoard: "off", teamPortal: "off", ...Object.fromEntries(settings.map((r) => [r.key, r.value])) },
   };
 }
 type State = Awaited<ReturnType<typeof loadState>>;
@@ -179,7 +183,7 @@ export async function setFixed(requestId: number, fixed: boolean, username: stri
 
 /** حذف بيانات التشغيل (تبقى الحسابات والإعدادات وسجل النشاط) */
 export async function clearData() {
-  await pool.query("TRUNCATE facilities, closures, teams, requests, assignments, unscheduled, runs RESTART IDENTITY CASCADE");
+  await pool.query("TRUNCATE facilities, closures, teams, requests, assignments, unscheduled, runs, submissions RESTART IDENTITY CASCADE");
 }
 
 // بيانات اتصال افتراضية للبيانات التجريبية
@@ -210,7 +214,7 @@ export async function seedReferenceScenario(lang: "ar" | "en" = "ar") {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    await client.query("TRUNCATE facilities, closures, teams, requests, assignments, unscheduled, runs RESTART IDENTITY CASCADE");
+    await client.query("TRUNCATE facilities, closures, teams, requests, assignments, unscheduled, runs, submissions RESTART IDENTITY CASCADE");
     for (const [i, f] of scenario.facilities.entries())
       await client.query("INSERT INTO facilities (name, type, open_hour, close_hour) VALUES ($1,$2,$3,$4)", [
         lang === "en" ? EN_FACILITIES[i] : f.name, f.type, f.openHour, f.closeHour,

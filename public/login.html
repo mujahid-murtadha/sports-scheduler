@@ -63,6 +63,7 @@
     .pw button { position: absolute; inset-inline-end: 4px; top: 4px; width: 38px; height: 38px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-3); display: grid; place-items: center; }
     .pw button:hover, .pw button[aria-pressed="true"] { color: var(--ink); background: var(--surface-3); }
     .card .btn { height: 48px; font-size: 16px; font-weight: 600; margin-top: 6px; }
+    .card footer + footer { margin-top: 0; border-top: 0; padding-top: 8px; }
     .card footer { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--ink-2); display: flex; align-items: center; gap: 8px; }
     .card footer .i { color: var(--ink-3); }
 
@@ -120,6 +121,7 @@
         <button class="btn" data-en="Sign in">دخول</button>
       </form>
       <footer id="board-link" hidden><svg class="i" aria-hidden="true"><use href="icons.svg#i-screen"/></svg><span><span data-en="Today's sessions for the public:">جلسات اليوم للجمهور:</span> <a href="board.html" data-en="Public board">لوحة العرض</a></span></footer>
+      <footer id="portal-link" hidden><svg class="i" aria-hidden="true"><use href="icons.svg#i-inbox"/></svg><span><span data-en="Are you a team?">هل أنت فريق؟</span> <a href="portal.html" data-en="Send a booking request">قدّم طلب حجز</a></span></footer>
     </main>
 
     <section class="pitch-copy">
@@ -135,6 +137,7 @@
     fetch("/api/public/info").then((r) => r.json()).then((info) => {
       if (info.orgName) { const org = document.getElementById("org"); const name = document.createElement("bdi"); name.textContent = info.orgName; org.querySelector("span").replaceChildren(name); org.hidden = false; }
       document.getElementById("board-link").hidden = !info.publicBoard;
+      document.getElementById("portal-link").hidden = !info.teamPortal;
     }).catch(() => {});
 
     document.getElementById("reveal").addEventListener("click", (e) => {

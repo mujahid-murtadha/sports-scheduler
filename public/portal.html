@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>بوابة الفرق | نسق</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script>
+    try { document.documentElement.dataset.theme = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); }
+    catch { document.documentElement.dataset.theme = "light"; }
+  </script>
+  <script src="i18n.js"></script>
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    /* بوابة الفرق: صفحة عامة يقدّم منها الفريق طلبه ويتابعه برمز */
+    body { min-height: 100vh; background: var(--bg); }
+    .hero { color: #fff; padding: 30px 20px 92px;
+      background:
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 120px, transparent 120px 240px),
+        radial-gradient(120% 120% at 50% 0%, #15553A 0%, #0B2D1F 70%); }
+    .hero-in { max-width: 720px; margin: 0 auto; }
+    .top { display: flex; align-items: center; gap: 12px; }
+    .top svg { width: 38px; height: 38px; }
+    .top b { font: 800 24px/1 var(--brand); display: block; }
+    [dir="ltr"] .top b { font-family: var(--display); font-weight: 700; }
+    .top small { font: 500 13px var(--body); color: #A6C9B5; }
+    .lang { margin-inline-start: auto; height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid rgba(255, 255, 255, 0.3); background: transparent; color: #fff; font: 600 13px var(--display); }
+    .hero h1 { font: 800 clamp(28px, 4vw, 38px)/1.3 var(--brand); margin: 34px 0 8px; }
+    [dir="ltr"] .hero h1 { font-family: var(--display); font-weight: 700; }
+    .hero p { margin: 0; color: #CFE3D7; font-size: 16px; max-width: 56ch; line-height: 1.7; }
+    .wrap { max-width: 720px; margin: -64px auto 40px; padding: 0 20px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 20px 50px -24px rgba(5, 30, 20, 0.45); overflow: hidden; }
+    .tabs { display: flex; border-bottom: 1px solid var(--line); }
+    .tabs button { flex: 1; height: 54px; border: 0; background: var(--surface-2); color: var(--ink-2); font: 600 15px var(--display); border-bottom: 3px solid transparent; }
+    .tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); border-bottom-color: var(--primary); }
+    .pane { padding: 26px 28px 28px; }
+    .pane[hidden] { display: none; }
+    .pane > p.lead { margin: 0 0 20px; color: var(--ink-2); font-size: 14.5px; line-height: 1.7; }
+    .form-grid { gap: 16px; }
+    .hp { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+    .card .btn { height: 46px; font-size: 15.5px; font-weight: 600; }
+    .done { text-align: center; padding: 10px 0 4px; }
+    .done .i { width: 44px; height: 44px; color: var(--primary); }
+    .done h2 { font: 700 22px var(--display); margin: 10px 0 6px; }
+    .done p { color: var(--ink-2); margin: 0 0 16px; }
+    .code { display: inline-block; font: 700 34px/1 var(--display); letter-spacing: 4px; direction: ltr; padding: 16px 22px; border-radius: 12px; background: var(--primary-tint); color: var(--primary-tint-ink); }
+    .track-row { display: flex; gap: 10px; }
+    .track-row input { flex: 1; height: 46px; font: 600 18px var(--display); letter-spacing: 2px; direction: ltr; text-transform: uppercase; }
+    .status { margin-top: 22px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    .status-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px; background: var(--surface-2); }
+    .status-head strong { flex: 1; font-size: 16.5px; }
+    .status-body { padding: 16px 18px; }
+    .status-body p { margin: 0 0 10px; color: var(--ink-2); line-height: 1.7; }
+    .sessions { list-style: none; margin: 8px 0 0; padding: 0; }
+    .sessions li { display: grid; grid-template-columns: 110px 70px minmax(0, 1fr); gap: 10px; padding: 10px 0; border-top: 1px solid var(--line-soft); }
+    .sessions .h { font: 600 15px var(--display); direction: ltr; text-align: end; }
+    [dir="ltr"] .sessions .h { text-align: start; }
+    .off { text-align: center; padding: 30px 10px; color: var(--ink-2); }
+    footer.pf { max-width: 720px; margin: 0 auto 30px; padding: 0 20px; font-size: 13.5px; color: var(--ink-3); display: flex; gap: 14px; flex-wrap: wrap; }
+    @media (max-width: 560px) { .pane { padding: 20px 18px 22px; } .code { font-size: 26px; letter-spacing: 2px; } .sessions li { grid-template-columns: 90px 60px minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+  <header class="hero"><div class="hero-in">
+    <div class="top"><svg aria-hidden="true"><use href="icons.svg#brand"/></svg>
+      <div><b id="org" data-en="Nasaq">نسق</b><small data-en="Team portal">بوابة الفرق</small></div>
+      <button class="lang" type="button" onclick="setLang(LANG === 'en' ? 'ar' : 'en')" data-en="العربية" lang="en">English</button></div>
+    <h1 data-en="Book your team's training sessions">احجز جلسات تدريب فريقك</h1>
+    <p data-en="Send your request with your preferred time. The administration reviews it, then the scheduling engine gives every team a fair share of the facilities. Keep your code to follow your request and see your schedule.">أرسل طلبك بالوقت الذي يناسبك. تراجعه الإدارة، ثم يوزّع محرّك الجدولة المرافق على الفرق بعدل. احتفظ برمز طلبك لتتابعه وترى جدولك.</p>
+  </div></header>
+
+  <main class="wrap"><div class="card">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="t-new" aria-selected="true" aria-controls="p-new" data-en="New request">طلب جديد</button>
+      <button role="tab" id="t-track" aria-selected="false" aria-controls="p-track" data-en="Follow a request">متابعة طلب</button>
+    </div>
+
+    <section class="pane" id="p-new" role="tabpanel" aria-labelledby="t-new">
+      <div id="new-body"></div>
+    </section>
+
+    <section class="pane" id="p-track" role="tabpanel" aria-labelledby="t-track" hidden>
+      <p class="lead" data-en="Enter the code you received when you sent the request.">أدخل الرمز الذي ظهر لك عند إرسال الطلب.</p>
+      <form id="track-form" class="track-row">
+        <input name="code" id="code-input" required placeholder="XXXX-XXXX" autocomplete="off" aria-label="رمز الطلب" data-en-label="Request code" maxlength="9">
+        <button class="btn" data-en="Follow">متابعة</button>
+      </form>
+      <p id="track-error" class="form-error" role="alert" hidden></p>
+      <div id="track-result"></div>
+    </section>
+  </div></main>
+  <footer class="pf"><a href="board.html" id="board-link" hidden data-en="Today's sessions board">لوحة جلسات اليوم</a><a href="login.html" data-en="Staff sign-in">دخول الإدارة</a></footer>
+
+  <script>
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const $ = (s) => document.querySelector(s);
+    const icon = (n) => `<svg class="i" aria-hidden="true"><use href="icons.svg#i-${n}"/></svg>`;
+    const post = async (url, body) => {
+      const res = await fetch(url, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", "X-Lang": LANG }, body: body ? JSON.stringify(body) : undefined });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? tr("تعذّر الاتصال بالخادم", "Couldn't reach the server"));
+      return data;
+    };
+    document.title = tr("بوابة الفرق | نسق", "Team portal | Nasaq");
+
+    // التبويبان
+    function showTab(which) {
+      for (const k of ["new", "track"]) {
+        $(`#t-${k}`).setAttribute("aria-selected", String(k === which));
+        $(`#p-${k}`).hidden = k !== which;
+      }
+    }
+    $("#t-new").onclick = () => showTab("new");
+    $("#t-track").onclick = () => showTab("track");
+
+    let info = null;
+    const opt = (v, l, sel) => `<option value="${v}" ${sel ? "selected" : ""}>${l}</option>`;
+    function hourOptions(type) {
+      const t = info.types.find((x) => x.type === type) ?? info.types[0];
+      return Array.from({ length: t.close - t.open }, (_, i) => opt(t.open + i, hourText(t.open + i), t.open + i === Math.min(18, t.close - 1))).join("");
+    }
+
+    function renderForm() {
+      if (!info.teamPortal || !info.types.length) {
+        $("#new-body").innerHTML = `<div class="off">${icon("inbox")}<p>${tr("لا تستقبل المؤسسة طلبات عبر البوابة حالياً. تواصل مع الإدارة مباشرة.", "The organisation isn't taking requests through the portal right now. Contact the administration directly.")}</p></div>`;
+        return;
+      }
+      $("#new-body").innerHTML = `
+        <p class="lead">${tr("كل جلسة مدتها ساعة. الوقت المفضّل رغبة يراعيها المحرّك قدر الإمكان، وقد يعطيك وقتاً قريباً منه إن كان مشغولاً.", "Each session is one hour. Your preferred time is a wish the engine honours where it can; if it is taken you may get a nearby time.")}</p>
+        <form id="new-form"><div class="form-grid">
+          <label class="field full">${tr("اسم الفريق", "Team name")}<input name="teamName" required maxlength="80" placeholder="${tr("مثال: أكاديمية الرواد (ناشئون)", "e.g. Pioneers Academy (U16)")}"></label>
+          <label class="field">${tr("اسم المسؤول (المدرب)", "Contact (coach)")}<input name="coach" required maxlength="60"></label>
+          <label class="field">${tr("رقم الهاتف", "Phone number")}<input name="phone" type="tel" dir="ltr" required placeholder="09XXXXXXXX"></label>
+          <label class="field">${tr("الرياضة", "Sport")}<select name="facilityType" id="sport">${info.types.map((t, i) => opt(t.type, typeLabel(t.type), i === 0)).join("")}</select></label>
+          <label class="field">${tr("عدد الجلسات في الأسبوع", "Sessions a week")}<select name="count">${[1, 2, 3, 4, 5, 6, 7].map((n) => opt(n, n, n === 2)).join("")}</select></label>
+          <label class="field">${tr("اليوم المفضّل", "Preferred day")}<select name="prefDay">${opt("", tr("بلا تفضيل", "No preference"), true)}${DAYS.map((d, i) => opt(i, d)).join("")}</select></label>
+          <label class="field">${tr("الساعة المفضّلة", "Preferred hour")}<select name="prefHour" id="hour">${hourOptions(info.types[0].type)}</select></label>
+          <label class="field full">${tr("ملاحظات (اختياري)", "Notes (optional)")}<textarea name="note" rows="2" maxlength="300"></textarea></label>
+          <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+        </div>
+        <p id="new-error" class="form-error" role="alert" hidden></p>
+        <div class="form-actions"><button class="btn">${tr("إرسال الطلب", "Send request")}</button></div></form>`;
+      $("#sport").onchange = (e) => ($("#hour").innerHTML = hourOptions(e.target.value));
+      $("#new-form").onsubmit = async (e) => {
+        e.preventDefault();
+        const err = $("#new-error"), btn = e.target.querySelector(".btn");
+        err.hidden = true; btn.disabled = true;
+        try {
+          const { code } = await post("/api/public/submissions", Object.fromEntries(new FormData(e.target)));
+          $("#new-body").innerHTML = `<div class="done">${icon("check")}<h2>${tr("وصل طلبك", "Your request has arrived")}</h2>
+            <p>${tr("هذا رمز طلبك. احتفظ به لتتابع حالته وترى جدولك بعد إصداره.", "This is your request code. Keep it to follow the request and see your schedule once it is out.")}</p>
+            <div class="code">${esc(code)}</div>
+            <p style="margin-top:18px"><button class="btn-quiet" id="go-track">${tr("متابعة الطلب", "Follow the request")}</button></p></div>`;
+          $("#go-track").onclick = () => { $("#code-input").value = code; showTab("track"); lookup(code); };
+        } catch (ex) { err.textContent = ex.message; err.hidden = false; btn.disabled = false; }
+      };
+    }
+
+    const STATUS = {
+      pending: ["clock", "new", () => tr("قيد المراجعة", "Under review"), () => tr("وصل طلبك وتراجعه الإدارة الآن. بعد قبوله يدخل في الجدولة القادمة.", "Your request has arrived and the administration is reviewing it. Once accepted it goes into the next schedule.")],
+      accepted: ["check", "ok", () => tr("مقبول", "Accepted"), () => ""],
+      rejected: ["close", "no", () => tr("مرفوض", "Declined"), () => ""],
+    };
+    async function lookup(code) {
+      const err = $("#track-error");
+      err.hidden = true;
+      $("#track-result").innerHTML = "";
+      try {
+        const s = await post(`/api/public/submissions/${encodeURIComponent(code.trim())}`);
+        const [ic, cls, label, text] = STATUS[s.status];
+        const pref = s.prefDay === null ? tr("بلا تفضيل", "no preference") : `${DAYS[s.prefDay]} ${hourText(s.prefHour)}`;
+        let body = `<p>${esc(s.teamName)}: ${typeLabel(s.facilityType)}${tr("، ", ", ")}${count(s.count, "session")}${tr(" في الأسبوع، الوقت المفضّل: ", " a week, preferred time: ")}${pref}.</p>`;
+        if (s.status === "pending") body += `<p>${text()}</p>`;
+        if (s.status === "rejected") body += `<p>${tr("سبب الرفض", "Reason")}: <b>${esc(s.rejectReason)}</b></p>`;
+        if (s.status === "accepted") {
+          if (s.sessions.length) body += `<p>${tr("جدول فريقك الأسبوعي:", "Your team's weekly schedule:")}</p><ul class="sessions">${s.sessions.map((x) =>
+            `<li><span>${DAYS[x.day]}</span><span class="h">${hourText(x.hour)}</span><span><bdi>${esc(x.facility)}</bdi></span></li>`).join("")}</ul>`;
+          if (s.waiting) body += `<p>${tr(`${count(s.waiting, "request")} بانتظار الجدولة القادمة.`, `${count(s.waiting, "request")} waiting for the next schedule.`)}</p>`;
+          if (s.unmet) body += `<p>${tr(`تعذّرت جدولة ${count(s.unmet, "session")} لأن المرافق ممتلئة. تواصل مع الإدارة.`, `${count(s.unmet, "session")} could not be scheduled because the facilities are full. Contact the administration.`)}</p>`;
+          if (!s.sessions.length && !s.waiting && !s.unmet) body += `<p>${tr("قُبل طلبك، وسيظهر جدولك هنا بعد إصدار الجدول.", "Your request was accepted; your schedule appears here once it is out.")}</p>`;
+        }
+        $("#track-result").innerHTML = `<div class="status"><div class="status-head">${icon(ic)}<strong>${tr("طلب رقم", "Request")} <span class="ltr num">${esc(s.code)}</span></strong><span class="tag ${cls}">${label()}</span></div><div class="status-body">${body}</div></div>`;
+        history.replaceState(null, "", `?code=${encodeURIComponent(s.code)}`);
+      } catch (ex) { err.textContent = ex.message; err.hidden = false; }
+    }
+    $("#track-form").onsubmit = (e) => { e.preventDefault(); lookup($("#code-input").value); };
+
+    post("/api/public/info").then((i) => {
+      info = i;
+      if (i.orgName) $("#org").textContent = i.orgName;
+      $("#board-link").hidden = !i.publicBoard;
+      renderForm();
+    }).catch(() => ($("#new-body").innerHTML = `<p class="off">${tr("تعذّر الاتصال بالخادم", "Couldn't reach the server")}</p>`));
+
+    const initial = new URLSearchParams(location.search).get("code");
+    if (initial) { $("#code-input").value = initial; showTab("track"); lookup(initial); }
+  </script>
+</body>
+</html>

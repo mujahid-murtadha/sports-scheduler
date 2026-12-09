@@ -5,6 +5,7 @@ import { ensureDefaultAdmin, hashPassword, login, logout, requireUser, sessionCo
 import { initSchema, pool } from "./db.ts";
 import { id, InputError, int, optional, text } from "./http.ts";
 import { type Lang, message } from "./messages.ts";
+import { accept, portalInfo, rateLimit, reject, submit, track } from "./portal.ts";
 import {
   boardData, clearData, loadState, log, placeManually, runScheduler, seedReferenceScenario, setFixed, slotOptions,
 } from "./scheduling.ts";
@@ -46,11 +47,28 @@ app.post("/api/logout", async (req, res) => {
   res.setHeader("Set-Cookie", sessionCookie("", req.secure, true)).json({ ok: true });
 });
 
-// اسم المؤسسة لصفحة الدخول، وهل لوحة العرض العامة مفعّلة
-app.get("/api/public/info", async (_req, res) => {
-  const { rows } = await pool.query("SELECT key, value FROM settings WHERE key IN ('orgName', 'publicBoard')");
+// اسم المؤسسة، وهل لوحة العرض وبوابة الفرق مفعّلتان، وأنواع المرافق التي يمكن طلبها
+const publicSettings = async () => {
+  const { rows } = await pool.query("SELECT key, value FROM settings WHERE key IN ('orgName', 'publicBoard', 'teamPortal')");
   const s = Object.fromEntries(rows.map((r) => [r.key, r.value]));
-  res.json({ orgName: s.orgName ?? "", publicBoard: s.publicBoard === "on" });
+  return { orgName: s.orgName ?? "", publicBoard: s.publicBoard === "on", teamPortal: s.teamPortal === "on" };
+};
+app.get("/api/public/info", async (_req, res) => {
+  const s = await publicSettings();
+  res.json({ ...s, types: s.teamPortal ? await portalInfo() : [] });
+});
+
+// ---------- بوابة الفرق (بلا دخول) ----------
+app.post("/api/public/submissions", async (req, res) => {
+  if (!(await publicSettings()).teamPortal) throw new InputError("portal_disabled");
+  if (req.body.website) return res.json({ code: "" }); // حقل مخفي لا يملؤه إلا برنامج آلي
+  rateLimit(`submit|${req.ip}`, 5, 60 * 60 * 1000); // خمسة طلبات في الساعة من الجهاز نفسه
+  res.json({ code: await submit(req.body) });
+});
+
+app.get("/api/public/submissions/:code", async (req, res) => {
+  rateLimit(`track|${req.ip}`, 30, 10 * 60 * 1000);
+  res.json(await track(String(req.params.code)));
 });
 
 // لوحة العرض العامة (شاشة المدخل): لا تتطلب دخولاً، وتعمل فقط إذا فعّلتها الإدارة
@@ -191,6 +209,17 @@ app.put("/api/requests/:id/fixed", async (req, res) => {
   await sendState(res);
 });
 
+// ---------- الطلبات الواردة من بوابة الفرق ----------
+app.post("/api/submissions/:id/accept", async (req, res) => {
+  await accept(id(req.params.id), who(res));
+  await sendState(res);
+});
+
+app.post("/api/submissions/:id/reject", async (req, res) => {
+  await reject(id(req.params.id), req.body.reason, who(res));
+  await sendState(res);
+});
+
 // ---------- الجدولة ----------
 app.post("/api/schedule/run", async (_req, res) => {
   await runScheduler(who(res));
@@ -202,10 +231,11 @@ app.put("/api/settings", async (req, res) => {
   const values: [string, string][] = [
     ["orgName", text(req.body.orgName, "org_name")],
     ["publicBoard", req.body.publicBoard === true ? "on" : "off"],
+    ["teamPortal", req.body.teamPortal === true ? "on" : "off"],
   ];
   for (const [key, value] of values)
     await pool.query("INSERT INTO settings (key, value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value = $2", [key, value]);
-  await log(who(res), "settings_updated", { board: values[1][1] === "on" });
+  await log(who(res), "settings_updated", { board: values[1][1] === "on", portal: values[2][1] === "on" });
   await sendState(res);
 });
 

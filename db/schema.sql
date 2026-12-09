@@ -109,3 +109,25 @@ CREATE TABLE IF NOT EXISTS settings (
   key    TEXT PRIMARY KEY,
   value  TEXT NOT NULL
 );
+
+-- الطلبات الواردة من بوابة الفرق: يقدّمها الفريق بنفسه، وتبقى معلّقة حتى تقبلها الإدارة أو ترفضها.
+-- عند القبول يُسجَّل الفريق (إن لم يكن مسجّلاً) وتُنشأ طلبات الحجز في جدول requests؛ فالمحرّك لا يرى إلا ما قُبل
+CREATE TABLE IF NOT EXISTS submissions (
+  id             SERIAL      PRIMARY KEY,
+  code           TEXT        NOT NULL UNIQUE,                 -- رمز المتابعة الذي يحتفظ به الفريق
+  team_name      TEXT        NOT NULL,
+  coach          TEXT        NOT NULL,
+  phone          TEXT        NOT NULL,
+  facility_type  TEXT        NOT NULL,
+  count          INTEGER     NOT NULL CHECK (count BETWEEN 1 AND 7),
+  pref_day       INTEGER     CHECK (pref_day BETWEEN 0 AND 6),
+  pref_hour      INTEGER     CHECK (pref_hour BETWEEN 0 AND 23),
+  note           TEXT,
+  status         TEXT        NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'rejected')),
+  reject_reason  TEXT,
+  team_id        INTEGER     REFERENCES teams(id) ON DELETE SET NULL,   -- الفريق الذي رُبط به الطلب عند القبول
+  decided_by     TEXT,
+  decided_at     TIMESTAMPTZ,
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK ((pref_day IS NULL) = (pref_hour IS NULL))
+);

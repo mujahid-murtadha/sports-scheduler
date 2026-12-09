@@ -23,6 +23,12 @@ const ar: Dict = {
   cannot_delete_self: "لا يمكنك حذف حسابك وأنت مسجّل الدخول به",
   board_disabled: "لوحة العرض غير مفعّلة",
   server_error: "حدث خطأ في الخادم. راجع سجل التشغيل.",
+  portal_disabled: "لا تستقبل المؤسسة طلبات عبر البوابة حالياً",
+  too_many: "محاولات كثيرة من هذا الجهاز. حاول بعد قليل.",
+  too_long: "النص أطول من المسموح",
+  phone_format: "رقم الهاتف غير صحيح: من 9 إلى 15 رقماً",
+  submission_not_found: "لا يوجد طلب بهذا الرمز. تأكّد من كتابته كما ظهر لك.",
+  already_decided: "بُتّ في هذا الطلب من قبل",
   // أسباب رفض الموضع اليدوي
   "conflict.no_facility": "المرفق غير موجود أو خارج الخدمة",
   "conflict.type_mismatch": "نوع المرفق لا يطابق نوع الطلب",
@@ -37,6 +43,7 @@ const ar: Dict = {
   "label.team_name": "اسم الفريق", "label.pref_day": "اليوم المفضّل", "label.pref_hour": "الساعة المفضّلة",
   "label.count": "عدد الجلسات", "label.hour": "الساعة", "label.org_name": "اسم المؤسسة", "label.new_password": "كلمة المرور الجديدة",
   "label.current_password": "كلمة المرور الحالية", "label.full_name": "الاسم الكامل", "label.id": "المعرّف",
+  "label.coach": "اسم المسؤول", "label.phone": "رقم الهاتف", "label.reject_reason": "سبب الرفض",
 };
 
 const en: Dict = {
@@ -61,6 +68,12 @@ const en: Dict = {
   cannot_delete_self: "You can't delete the account you're signed in with",
   board_disabled: "The public board is turned off",
   server_error: "Server error. Check the server log.",
+  portal_disabled: "The organisation isn't taking requests through the portal right now",
+  too_many: "Too many attempts from this device. Try again shortly.",
+  too_long: "The text is longer than allowed",
+  phone_format: "Invalid phone number: 9 to 15 digits",
+  submission_not_found: "No request has this code. Check you typed it as it was shown.",
+  already_decided: "This request has already been decided",
   "conflict.no_facility": "the facility doesn't exist or is out of service",
   "conflict.type_mismatch": "the facility type doesn't match the request",
   "conflict.outside_hours": "the slot is outside the facility's hours",
@@ -73,6 +86,7 @@ const en: Dict = {
   "label.team_name": "Team name", "label.pref_day": "Preferred day", "label.pref_hour": "Preferred hour",
   "label.count": "Number of sessions", "label.hour": "Hour", "label.org_name": "Organisation name", "label.new_password": "New password",
   "label.current_password": "Current password", "label.full_name": "Full name", "label.id": "ID",
+  "label.coach": "Contact name", "label.phone": "Phone number", "label.reject_reason": "Reason for declining",
 };
 
 export type Lang = "ar" | "en";
